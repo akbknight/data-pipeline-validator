@@ -72,33 +72,33 @@
     }
 
     [data-theme="dark"] {
-      --bg:           #0f0f0f;
-      --bg-card:      #161616;
-      --bg-hover:     #1c1c1c;
-      --bg-input:     #1a1a1a;
+      --bg:           #090d16;
+      --bg-card:      #0f172a;
+      --bg-hover:     #1e293b;
+      --bg-input:     #1e293b;
       --border:       rgba(255,255,255,0.08);
-      --border-focus: rgba(232,160,32,0.40);
-      --text:         #e5e5e5;
-      --text-2:       #a0a0a0;
-      --text-muted:   #606060;
-      --scanline:     rgba(255,255,255,0.012);
-      --shadow:       0 4px 24px rgba(0,0,0,0.60);
-      --shadow-card:  0 1px 3px rgba(0,0,0,0.50), 0 8px 32px rgba(0,0,0,0.30);
+      --border-focus: rgba(245,158,11,0.40);
+      --text:         #f8fafc;
+      --text-2:       #94a3b8;
+      --text-muted:   #64748b;
+      --scanline:     transparent;
+      --shadow:       none;
+      --shadow-card:  0 1px 3px rgba(0,0,0,0.30);
     }
 
     [data-theme="light"] {
-      --bg:           #f5f4f0;
+      --bg:           #f8fafc;
       --bg-card:      #ffffff;
-      --bg-hover:     #fafaf8;
-      --bg-input:     #f0efe9;
-      --border:       rgba(0,0,0,0.09);
-      --border-focus: rgba(232,160,32,0.50);
-      --text:         #1a1a1a;
-      --text-2:       #4a4a4a;
-      --text-muted:   #8a8a8a;
-      --scanline:     rgba(0,0,0,0.0);
-      --shadow:       0 4px 24px rgba(0,0,0,0.10);
-      --shadow-card:  0 1px 3px rgba(0,0,0,0.07), 0 8px 32px rgba(0,0,0,0.06);
+      --bg-hover:     #f1f5f9;
+      --bg-input:     #f8fafc;
+      --border:       #e2e8f0;
+      --border-focus: rgba(217,119,6,0.50);
+      --text:         #0f172a;
+      --text-2:       #475569;
+      --text-muted:   #64748b;
+      --scanline:     transparent;
+      --shadow:       none;
+      --shadow-card:  0 1px 3px rgba(0,0,0,0.04);
     }
 
     /* ── Reset & Base ──────────────────────────────────────── */
@@ -118,20 +118,7 @@
     }
 
     /* Subtle scanline texture (dark mode only) */
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 999;
-      background: repeating-linear-gradient(
-        0deg,
-        var(--scanline) 0px,
-        var(--scanline) 1px,
-        transparent 1px,
-        transparent 3px
-      );
-    }
+    body::before { display: none !important; }
 
     /* ── Layout ────────────────────────────────────────────── */
     .wrapper {
@@ -299,7 +286,21 @@
       .main-grid { grid-template-columns: 1fr; }
     }
 
-    /* ── Optical Hairline Caliper System ──────────────────────── */
+    
+    /* ── Editorial Quantitative Craft: Suppress Faux Calipers & Tags ── */
+    .hairline-caliper, .caliper-tag {
+      display: none !important;
+    }
+    .kpi-card, .card {
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
+      border: 1px solid var(--border) !important;
+    }
+    .kpi-value, td, th {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    /* ── Optical Hairline Caliper System (Suppressed) ── */
     .hairline-frame {
       position: relative;
     }
