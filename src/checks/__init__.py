@@ -17,6 +17,12 @@ from .business_rules import check_no_negative_amounts, check_no_future_dates
 from .referential_integrity import check_valid_status_codes
 from .uniqueness import check_unique_record_ids
 from .range_validation import check_amount_range
+from .drift import (
+    calculate_ks_2samp,
+    calculate_psi_continuous,
+    calculate_psi_categorical,
+    validate_source_drift,
+)
 
 __all__ = [
     "check_null_amounts",
@@ -26,6 +32,10 @@ __all__ = [
     "check_valid_status_codes",
     "check_unique_record_ids",
     "check_amount_range",
+    "calculate_ks_2samp",
+    "calculate_psi_continuous",
+    "calculate_psi_categorical",
+    "validate_source_drift",
     "ALL_CHECKS",
 ]
 

@@ -1,6 +1,6 @@
 # Data Pipeline Validator
 
-Automated validation framework for multi-source financial data pipelines. Simulates the quality control layer of an enterprise data aggregation system — the kind of infrastructure that processes records from dozens of upstream sources and enforces data contracts before downstream consumption.
+Automated validation framework for multi-source financial data pipelines with dual-engine quality control: 7 discrete static invariant checks and continuous statistical distribution drift detection. Simulates the quality control layer of an enterprise data aggregation system — enforcing data contracts and quarantining drifted batches before downstream consumption.
 
 **Live demo:** [akbknight.github.io/data-pipeline-validator](https://akbknight.github.io/data-pipeline-validator/)
 
@@ -8,7 +8,9 @@ Automated validation framework for multi-source financial data pipelines. Simula
 
 ## What It Validates
 
-The validator ingests a synthetic multi-source dataset (15 sources, 12,000+ records) and runs 7 validation checks per source:
+The validator ingests multi-source financial data (15 sources, 12,000+ records) and runs two orthogonal quality tiers:
+
+### 1. Static Contract & Invariant Checks
 
 | Check | Category | Catches |
 |---|---|---|
@@ -20,13 +22,22 @@ The validator ingests a synthetic multi-source dataset (15 sources, 12,000+ reco
 | Unique Record ID | Uniqueness | Duplicate ingestion from ETL retry loops |
 | Amount Range Check | Range Validation | $0 extractions and $10M+ outliers requiring manual review |
 
-Each source receives a health classification based on its overall pass rate:
+### 2. Statistical Distribution Drift Detection
 
-| Health | Threshold | Action |
-|---|---|---|
-| healthy | >= 99.0% | Automated processing proceeds |
-| warning | >= 97.5% | Alert raised; data team reviews before batch close |
-| critical | < 97.5% | Pipeline halted; incident response triggered |
+| Test | Target Features | Metric | Purpose / Action Gate |
+|---|---|---|---|
+| **Two-Sample Kolmogorov-Smirnov** | `amount` | Supremum eCDF Distance ($D$) & Asymptotic $p$-value | Detects continuous location/scale shifts at $\alpha = 0.01$ |
+| **Population Stability Index (PSI)** | `amount` (deciles), `status`, `currency` | $\sum (P_k - Q_k) \ln(P_k / Q_k)$ with Laplace smoothing | Quantifies empirical distribution shift across risk tiers |
+
+**Drift Risk Tiers & Automated Actions:**
+- **$\text{PSI} < 0.10$**: Stable / Low Risk $\implies$ Automated processing proceeds (`PROCEED`)
+- **$0.10 \le \text{PSI} < 0.25$**: Moderate Drift $\implies$ Alert raised for investigation (`INVESTIGATE`)
+- **$\text{PSI} \ge 0.25$**: Significant Drift $\implies$ **Batch Quarantined** (`QUARANTINE_BATCH`) even if 100% of static checks pass.
+
+Each source receives an overall health classification:
+- **healthy**: $\ge 99.0\%$ static pass rate AND stable distribution drift
+- **warning**: $97.5\% - 98.9\%$ static pass rate OR moderate distribution drift
+- **critical / quarantined**: $< 97.5\%$ static pass rate OR significant distribution drift ($\text{PSI} \ge 0.25$)
 
 ---
 
@@ -38,17 +49,20 @@ cd data-pipeline-validator
 
 pip install -r requirements.txt
 
-# Run the full validation pipeline
+# Run the full validation pipeline (static checks + drift detection)
 python validate.py
-# Outputs: validation_report.json
+# Outputs: validation_report.json and synchronizes index.html
 
-# Or use the modular entry point
+# Run modular entry point with optional CLI flags
 python -m src.cli.run
+python -m src.cli.run --no-drift    # run static integrity checks only
 
-# Run tests
-python -m pytest tests/ -v
+# Run complete pytest test suite (41 tests)
+pytest tests/ -v
 
-# Open index.html in a browser to view the dashboard
+# Run real Headless Google Chrome browser smoke test
+node tests/test_browser_smoke.cjs
+# or: make test-browser
 ```
 
 ---
@@ -56,16 +70,29 @@ python -m pytest tests/ -v
 ## Sample Output
 
 ```
-Data Pipeline Validator
-========================
+Data Pipeline Validator & Statistical Drift Monitor
+====================================================
 Processing 15 sources (12,012 total records)...
-  [01] CoreBanking_API                OK healthy   99.6% (28 issues)
-  [02] CRM_Export                     !! warning   98.6% (50 issues)
-  [09] WireTransfer_Log               !! warning   98.3% (134 issues)
-  [11] Collections_API                XX critical  97.4% (199 issues)
-  [15] BranchOps_Export               XX critical  97.1% (203 issues)
+Statistical drift detection: ENABLED (KS 2-sample alpha=0.01, PSI deciles)
+  [01] CoreBanking_API          !! warning   98.4% (118 issues) | Drift PSI: 0.230 [INVESTIGATE]
+  [02] CRM_Export               XX critical  97.4% (94 issues)  | Drift PSI: 0.296 [QUARANTINE_BATCH]
+  [03] LoanServicing_DB         OK healthy   99.8% (6 issues)   | Drift PSI: 0.052 [PROCEED]
+  [04] CardTrans_Stream         !! warning   98.9% (87 issues)  | Drift PSI: 0.148 [INVESTIGATE]
+  [05] AML_Feed                 OK healthy   99.8% (10 issues)  | Drift PSI: 0.050 [PROCEED]
+  [06] FraudAlert_API           OK healthy   99.0% (45 issues)  | Drift PSI: 0.083 [PROCEED]
+  [07] CreditBureau_Pull        XX critical  96.5% (154 issues) | Drift PSI: 0.388 [QUARANTINE_BATCH]
+  [08] ACH_Processor            !! warning   99.3% (26 issues)  | Drift PSI: 0.102 [INVESTIGATE]
+  [09] WireTransfer_Log         XX critical  95.7% (347 issues) | Drift PSI: 0.684 [QUARANTINE_BATCH]
+  [10] Compliance_Registry      OK healthy   99.7% (12 issues)  | Drift PSI: 0.040 [PROCEED]
+  [11] Collections_API          XX critical  96.0% (309 issues) | Drift PSI: 0.604 [QUARANTINE_BATCH]
+  [12] CustomerPortal_Events    !! warning   98.8% (97 issues)  | Drift PSI: 0.156 [INVESTIGATE]
+  [13] ThirdPartyRisk_Feed      XX critical  96.9% (205 issues) | Drift PSI: 0.541 [QUARANTINE_BATCH]
+  [14] RegulatoryReport_DB      OK healthy   99.4% (19 issues)  | Drift PSI: 0.029 [PROCEED]
+  [15] BranchOps_Export         XX critical  99.2% (54 issues)  | Drift PSI: 1.120 [QUARANTINE_BATCH]
 
-Summary: 12,012 records · 899 issues · 10 healthy / 3 warning / 2 critical
+Summary: 12,012 records · 1,583 issues · 5 healthy / 4 warning / 6 critical
+Drift Summary: 5 stable / 4 warning / 6 critical (6 quarantined) · Mean PSI: 0.3015
+Completed in 0.65s · Saved: validation_report.json
 ```
 
 ---
@@ -102,19 +129,22 @@ See `configs/validation/rules.yaml` for the full configuration reference.
 ```
 data-pipeline-validator/
 ├── validate.py                  # Root entry point (backwards-compatible shim)
-├── validation_report.json       # Pre-computed pipeline output
-├── index.html                   # Interactive dashboard (Chart.js)
+├── validation_report.json       # Pre-computed pipeline output with drift metrics
+├── index.html                   # Interactive dashboard (Chart.js + Drift Inspector)
 ├── configs/
-│   └── validation/rules.yaml   # All rule parameters and thresholds
+│   └── validation/rules.yaml   # Rules, thresholds & statistical drift config
 ├── src/
-│   ├── data/generator.py        # Synthetic financial data generation
-│   ├── checks/                  # 7 validation check modules
-│   ├── pipeline/validator.py    # Per-source validation orchestrator
-│   ├── pipeline/runner.py       # Full pipeline loop and JSON output
-│   └── cli/run.py               # CLI entry point
+│   ├── data/generator.py        # Synthetic data & baseline distribution generation
+│   ├── checks/                  # 7 static invariant checks + drift module
+│   │   └── drift.py             # KS 2-sample & PSI drift detection engine
+│   ├── pipeline/validator.py    # Per-source validation & quarantine orchestrator
+│   ├── pipeline/runner.py       # Full pipeline loop, drift summary & HTML sync
+│   └── cli/run.py               # CLI entry point with flags
 ├── tests/
-│   ├── test_checks.py           # Unit tests (18 tests across all 7 checks)
-│   └── test_validator.py        # Integration tests for validate_source()
+│   ├── test_checks.py           # Unit tests (18 tests across 7 static checks)
+│   ├── test_drift.py            # Statistical drift & quarantine tests (13 tests)
+│   ├── test_validator.py        # Integration tests for validate_source() (10 tests)
+│   └── test_browser_smoke.cjs   # Headless Chrome browser smoke test (0 defects)
 ├── docs/
 │   ├── methodology.md           # ISO 8000 dimensions and check rationale
 │   ├── architecture.md          # Data flow and module dependency diagram

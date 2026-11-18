@@ -115,3 +115,34 @@ class TestValidateSourceWithIssues:
             "Referential Integrity", "Uniqueness", "Range Validation",
         }
         assert expected.issubset(categories)
+
+
+class TestValidateSourceWithDrift:
+    """validate_source() integration with statistical distribution drift."""
+
+    def test_without_baseline_drift_is_omitted(self):
+        """When baseline_df is None, drift is omitted for backwards compatibility."""
+        df = _clean_df(50)
+        result = validate_source("TEST_SOURCE", df)
+        assert "drift" not in result
+        assert "quarantined" not in result
+
+    def test_with_stable_baseline(self):
+        """When baseline_df has identical distribution, drift status is healthy."""
+        baseline = _clean_df(100)
+        current = _clean_df(100)
+        result = validate_source("TEST_SOURCE", current, baseline_df=baseline)
+        assert "drift" in result
+        assert result["drift"]["status"] == "healthy"
+        assert result["quarantined"] is False
+
+    def test_quarantine_on_drifted_batch(self):
+        """When baseline_df detects significant distribution drift, health is critical and quarantined."""
+        baseline = _clean_df(100)
+        current = _clean_df(100)
+        # Shift status distribution heavily to trigger critical PSI
+        current["status"] = ["FAILED"] * 90 + ["COMPLETED"] * 10
+        result = validate_source("TEST_SOURCE", current, baseline_df=baseline)
+        assert result["health"] == "critical"
+        assert result["quarantined"] is True
+        assert result["drift"]["action"] == "QUARANTINE_BATCH"

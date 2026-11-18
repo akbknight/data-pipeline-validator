@@ -67,7 +67,11 @@ SOURCE_NAMES = [
 ]
 
 
-def generate_source_data(source_name: str, n_records: int) -> pd.DataFrame:
+def generate_source_data(
+    source_name: str,
+    n_records: int,
+    drift_profile: dict | None = None,
+) -> pd.DataFrame:
     """Generate a synthetic financial transaction DataFrame for one source.
 
     Parameters
@@ -78,12 +82,18 @@ def generate_source_data(source_name: str, n_records: int) -> pd.DataFrame:
         values.
     n_records : int
         Number of transaction rows to generate before issue injection.
+    drift_profile : dict, optional
+        Optional simulation parameters to inject distributional drift:
+        - "amount_mean": log-normal mean (default 8.5)
+        - "amount_sigma": log-normal sigma (default 2.5)
+        - "status_p": probabilities for ["COMPLETED", "PENDING", "FAILED", "REVERSED"]
+        - "currency_p": probabilities for ["USD", "EUR", "GBP", "JPY", "CAD"]
 
     Returns
     -------
     pd.DataFrame
         Columns: record_id, account_id, transaction_date, amount, status,
-        source_code, currency.  Some rows will contain injected quality
+        source_code, currency. Some rows will contain injected quality
         issues according to the tiered quality model described in the module
         docstring.
     """
@@ -101,15 +111,26 @@ def generate_source_data(source_name: str, n_records: int) -> pd.DataFrame:
 
     account_ids = [f"ACC{random.randint(100000, 999999)}" for _ in range(n_records)]
 
-    # Log-normal amount distribution — mean=8.5, sigma=2.5 in log-space
-    amounts = np.random.lognormal(mean=8.5, sigma=2.5, size=n_records).round(2)
+    # Distribution parameters with optional drift injection
+    dp = drift_profile or {}
+    mu = float(dp.get("amount_mean", 8.5))
+    sigma = float(dp.get("amount_sigma", 2.5))
+    amounts = np.random.lognormal(mean=mu, sigma=sigma, size=n_records).round(2)
 
+    status_p = dp.get("status_p", [0.82, 0.10, 0.05, 0.03])
     statuses = np.random.choice(
         ["COMPLETED", "PENDING", "FAILED", "REVERSED"],
         size=n_records,
-        p=[0.82, 0.10, 0.05, 0.03],
+        p=status_p,
     )
     source_codes = [source_name[:6].upper()] * n_records
+
+    currency_p = dp.get("currency_p", [0.88, 0.05, 0.03, 0.02, 0.02])
+    currencies = np.random.choice(
+        ["USD", "EUR", "GBP", "JPY", "CAD"],
+        size=n_records,
+        p=currency_p,
+    )
 
     df = pd.DataFrame({
         "record_id": [f"{source_name[:4]}_{i:06d}" for i in range(n_records)],
@@ -118,11 +139,7 @@ def generate_source_data(source_name: str, n_records: int) -> pd.DataFrame:
         "amount": amounts,
         "status": statuses,
         "source_code": source_codes,
-        "currency": np.random.choice(
-            ["USD", "EUR", "GBP", "JPY", "CAD"],
-            size=n_records,
-            p=[0.88, 0.05, 0.03, 0.02, 0.02],
-        ),
+        "currency": currencies,
     })
 
     # ── Issue injection ───────────────────────────────────────────────────
@@ -158,3 +175,44 @@ def generate_source_data(source_name: str, n_records: int) -> pd.DataFrame:
             df.at[idx, "amount"] = random.choice([0.0, 999_999_999.0, -1.0])
 
     return df
+
+
+def generate_baseline_reference(source_name: str, n_records: int = 1000) -> pd.DataFrame:
+    """Generate a clean reference baseline dataset for statistical drift comparison.
+
+    Parameters
+    ----------
+    source_name : str
+        Source identifier.
+    n_records : int, default 1000
+        Sample size for baseline empirical distribution.
+
+    Returns
+    -------
+    pd.DataFrame
+        Clean DataFrame following baseline distribution parameters (no injected defects).
+    """
+    base_date = datetime(2024, 1, 1)
+    dates = [base_date + timedelta(days=random.randint(0, 180)) for _ in range(n_records)]
+    account_ids = [f"ACC{random.randint(100000, 999999)}" for _ in range(n_records)]
+    amounts = np.random.lognormal(mean=8.5, sigma=2.5, size=n_records).round(2)
+    statuses = np.random.choice(
+        ["COMPLETED", "PENDING", "FAILED", "REVERSED"],
+        size=n_records,
+        p=[0.82, 0.10, 0.05, 0.03],
+    )
+    currencies = np.random.choice(
+        ["USD", "EUR", "GBP", "JPY", "CAD"],
+        size=n_records,
+        p=[0.88, 0.05, 0.03, 0.02, 0.02],
+    )
+
+    return pd.DataFrame({
+        "record_id": [f"BASE_{source_name[:4]}_{i:06d}" for i in range(n_records)],
+        "account_id": account_ids,
+        "transaction_date": dates,
+        "amount": amounts,
+        "status": statuses,
+        "source_code": [source_name[:6].upper()] * n_records,
+        "currency": currencies,
+    })

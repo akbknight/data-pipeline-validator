@@ -63,6 +63,27 @@ thresholds:
   health_warning: 97.5    # >= 97.5% overall pass rate → warning
                           # <  97.5% overall pass rate → critical
 
+# ── Statistical distribution drift monitoring ───────────────────────────────
+# Evaluates distributional shift between baseline and incoming batches:
+#   - Two-sample Kolmogorov-Smirnov test for continuous numerical features (amount)
+#   - Population Stability Index (PSI) for numerical and categorical features
+# Standard industry risk thresholds:
+#   PSI < 0.10: Stable / low risk
+#   0.10 <= PSI < 0.25: Moderate drift / warning alert
+#   PSI >= 0.25: Significant drift / quarantine batch
+drift:
+  enabled: true
+  alpha: 0.01
+  psi_thresholds:
+    warning: 0.10
+    critical: 0.25
+  features:
+    continuous:
+      - amount
+    categorical:
+      - status
+      - currency
+
 # ── Simulation parameters ─────────────────────────────────────────────────
 simulation:
   n_sources: 15

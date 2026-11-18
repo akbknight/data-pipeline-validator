@@ -16,6 +16,10 @@ run:
 test:
 	python -m pytest tests/ -v
 
+## test-browser : run Headless Chrome browser smoke test
+test-browser:
+	node tests/test_browser_smoke.cjs
+
 ## lint       : check code style with flake8 (install separately if needed)
 lint:
 	python -m flake8 src/ tests/ validate.py --max-line-length=100

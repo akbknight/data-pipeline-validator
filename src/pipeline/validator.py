@@ -30,6 +30,7 @@ import pandas as pd
 import yaml
 
 from src.checks import ALL_CHECKS
+from src.checks.drift import validate_source_drift
 
 # ---------------------------------------------------------------------------
 # Config loading (cached at module level; safe for single-process use)
@@ -56,27 +57,38 @@ def _load_config() -> dict[str, Any]:
 # Public API
 # ---------------------------------------------------------------------------
 
-def validate_source(source_name: str, df: pd.DataFrame) -> dict[str, Any]:
+def validate_source(
+    source_name: str,
+    df: pd.DataFrame,
+    baseline_df: pd.DataFrame | None = None,
+) -> dict[str, Any]:
     """Run all validation checks against a single source DataFrame.
 
     Reads health thresholds and rule parameters from
-    ``configs/validation/rules.yaml``.  Applies each function in
+    ``configs/validation/rules.yaml``. Applies each function in
     ``src.checks.ALL_CHECKS`` to ``df`` and aggregates results into a
     standardised result dict.
+
+    When ``baseline_df`` is supplied, executes statistical distribution drift
+    detection (Kolmogorov-Smirnov test and Population Stability Index) across
+    continuous and categorical features. If significant drift (PSI >= 0.25)
+    is detected, the batch is flagged for quarantine even if static checks pass.
 
     Parameters
     ----------
     source_name : str
         Human-readable label for this data source (used in the report).
     df : pd.DataFrame
-        Fully-loaded source DataFrame.  Must contain columns: record_id,
+        Fully-loaded source DataFrame. Must contain columns: record_id,
         account_id, transaction_date, amount, status, source_code, currency.
+    baseline_df : pd.DataFrame, optional
+        Baseline reference DataFrame for statistical distribution drift detection.
 
     Returns
     -------
     dict
         Keys: source, records, checks (list of check result dicts),
-        total_issues, overall_pass_pct, health.
+        total_issues, overall_pass_pct, health, and optionally drift.
     """
     config = _load_config()
     thresholds = config.get("thresholds", {})
@@ -97,7 +109,7 @@ def validate_source(source_name: str, df: pd.DataFrame) -> dict[str, Any]:
     else:
         health = "critical"
 
-    return {
+    result: dict[str, Any] = {
         "source": source_name,
         "records": n,
         "checks": checks,
@@ -105,3 +117,20 @@ def validate_source(source_name: str, df: pd.DataFrame) -> dict[str, Any]:
         "overall_pass_pct": overall_pass,
         "health": health,
     }
+
+    if baseline_df is not None:
+        drift_report = validate_source_drift(baseline_df, df, config)
+        result["drift"] = drift_report
+
+        # Enforcement: significant drift triggers batch quarantine
+        if drift_report["status"] == "critical":
+            result["health"] = "critical"
+            result["quarantined"] = True
+            result["quarantine_reason"] = f"Statistical distribution drift critical (Max PSI: {drift_report['max_psi']:.4f})"
+        elif drift_report["status"] == "warning" and health == "healthy":
+            result["health"] = "warning"
+            result["quarantined"] = False
+        else:
+            result["quarantined"] = False
+
+    return result

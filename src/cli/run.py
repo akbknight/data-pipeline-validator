@@ -12,6 +12,7 @@ Usage
     python validate.py
 """
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -24,9 +25,23 @@ from src.pipeline.runner import run_pipeline
 
 
 def main() -> None:
-    """Entry point: parse minimal CLI args and launch the pipeline."""
-    # Future: argparse for --config, --output, --sources flags
-    run_pipeline()
+    """Entry point: parse CLI args and launch validation pipeline."""
+    parser = argparse.ArgumentParser(
+        description="Data Pipeline Validator with Statistical Distribution Drift Detection"
+    )
+    parser.add_argument(
+        "--no-drift",
+        action="store_true",
+        help="Disable statistical distribution drift monitoring (run static checks only)",
+    )
+    parser.add_argument(
+        "--no-sync",
+        action="store_true",
+        help="Do not synchronize output into index.html",
+    )
+    args = parser.parse_args()
+
+    run_pipeline(enable_drift=not args.no_drift, sync_html=not args.no_sync)
 
 
 if __name__ == "__main__":
