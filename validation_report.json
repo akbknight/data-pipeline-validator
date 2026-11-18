@@ -1,22 +1,25 @@
 {
-  "generated": "2026-11-18 02:21",
-  "elapsed_seconds": 0.6,
+  "generated": "2026-11-18 03:48",
+  "elapsed_seconds": 0.95,
+  "is_synthetic_demonstration": true,
   "summary": {
     "total_sources": 15,
-    "total_records": 12012,
-    "total_issues": 1583,
+    "total_records": 11526,
+    "total_issues": 1587,
     "healthy": 5,
     "warning": 4,
     "critical": 6,
-    "overall_pass_pct": 98.12
+    "overall_pass_pct": 98.03
   },
   "drift_summary": {
     "enabled": true,
     "monitored_sources": 15,
-    "stable": 5,
+    "evaluated_sources": 14,
+    "insufficient_data_sources": 1,
+    "stable": 4,
     "warning": 4,
     "critical": 6,
-    "quarantined": 6,
+    "quarantine_recommended": 6,
     "quarantined_sources": [
       "CRM_Export",
       "CreditBureau_Pull",
@@ -25,20 +28,29 @@
       "ThirdPartyRisk_Feed",
       "BranchOps_Export"
     ],
-    "mean_psi": 0.3015
+    "mean_psi": 0.3167
+  },
+  "gate_summary": {
+    "policy": "quarantine_on_critical",
+    "insufficient_data_policy": "admit_with_screening_flag",
+    "quarantined_batches": 6,
+    "admitted_batches": 9,
+    "held_batches": 0,
+    "clean_storage": "data/clean",
+    "quarantine_storage": "data/quarantine"
   },
   "category_breakdown": [
     {
       "category": "Completeness",
-      "issues": 531
+      "issues": 538
     },
     {
       "category": "Business Rule",
-      "issues": 354
+      "issues": 349
     },
     {
       "category": "Referential Integrity",
-      "issues": 264
+      "issues": 263
     },
     {
       "category": "Uniqueness",
@@ -46,7 +58,7 @@
     },
     {
       "category": "Range Validation",
-      "issues": 190
+      "issues": 193
     }
   ],
   "sources": [
@@ -134,7 +146,8 @@
             "ks_p_value": 0.128621,
             "ks_drift_detected": false,
             "psi": 0.0252,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -232,7 +245,21 @@
           }
         ]
       },
-      "quarantined": false
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "drift_status": "warning",
+      "gate": {
+        "source": "CoreBanking_API",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CoreBanking_API_9cc37220_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "CoreBanking_API_9cc37220",
+        "timestamp": "2026-11-18T08:48:52.737914+00:00",
+        "record_count": 1054,
+        "screening_recommendation": "INVESTIGATE"
+      }
     },
     {
       "source": "CRM_Export",
@@ -307,7 +334,7 @@
       "health": "critical",
       "drift": {
         "status": "critical",
-        "action": "QUARANTINE_BATCH",
+        "action": "QUARANTINE_RECOMMENDED",
         "max_psi": 0.2959,
         "features_evaluated": 3,
         "features": [
@@ -318,7 +345,8 @@
             "ks_p_value": 0.277184,
             "ks_drift_detected": false,
             "psi": 0.034,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -416,8 +444,21 @@
           }
         ]
       },
+      "quarantine_recommended": true,
       "quarantined": true,
-      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.2959)"
+      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.2959)",
+      "drift_status": "critical",
+      "gate": {
+        "source": "CRM_Export",
+        "gate_action": "ENFORCED_QUARANTINE",
+        "admitted": false,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\CRM_Export_24dad99e_quarantined.csv",
+        "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.2959)",
+        "audit_id": "CRM_Export_24dad99e",
+        "timestamp": "2026-11-18T08:48:52.797556+00:00",
+        "record_count": 514,
+        "screening_recommendation": "QUARANTINE_RECOMMENDED"
+      }
     },
     {
       "source": "LoanServicing_DB",
@@ -503,7 +544,8 @@
             "ks_p_value": 0.741682,
             "ks_drift_detected": false,
             "psi": 0.0129,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -583,7 +625,21 @@
           }
         ]
       },
-      "quarantined": false
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "drift_status": "healthy",
+      "gate": {
+        "source": "LoanServicing_DB",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\LoanServicing_DB_47689a9c_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "LoanServicing_DB_47689a9c",
+        "timestamp": "2026-11-18T08:48:52.845431+00:00",
+        "record_count": 425,
+        "screening_recommendation": "PROCEED"
+      }
     },
     {
       "source": "CardTrans_Stream",
@@ -669,7 +725,8 @@
             "ks_p_value": 0.108945,
             "ks_drift_detected": false,
             "psi": 0.0161,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -767,7 +824,21 @@
           }
         ]
       },
-      "quarantined": false
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "drift_status": "warning",
+      "gate": {
+        "source": "CardTrans_Stream",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CardTrans_Stream_2f42cee9_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "CardTrans_Stream_2f42cee9",
+        "timestamp": "2026-11-18T08:48:52.916289+00:00",
+        "record_count": 1159,
+        "screening_recommendation": "INVESTIGATE"
+      }
     },
     {
       "source": "AML_Feed",
@@ -853,7 +924,8 @@
             "ks_p_value": 0.78064,
             "ks_drift_detected": false,
             "psi": 0.0137,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -945,7 +1017,21 @@
           }
         ]
       },
-      "quarantined": false
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "drift_status": "healthy",
+      "gate": {
+        "source": "AML_Feed",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\AML_Feed_dac78a49_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "AML_Feed_dac78a49",
+        "timestamp": "2026-11-18T08:48:52.984191+00:00",
+        "record_count": 681,
+        "screening_recommendation": "PROCEED"
+      }
     },
     {
       "source": "FraudAlert_API",
@@ -1031,7 +1117,8 @@
             "ks_p_value": 0.361373,
             "ks_drift_detected": false,
             "psi": 0.0256,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -1123,7 +1210,21 @@
           }
         ]
       },
-      "quarantined": false
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "drift_status": "healthy",
+      "gate": {
+        "source": "FraudAlert_API",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\FraudAlert_API_d9d46ad3_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "FraudAlert_API_d9d46ad3",
+        "timestamp": "2026-11-18T08:48:53.038984+00:00",
+        "record_count": 650,
+        "screening_recommendation": "PROCEED"
+      }
     },
     {
       "source": "CreditBureau_Pull",
@@ -1198,7 +1299,7 @@
       "health": "critical",
       "drift": {
         "status": "critical",
-        "action": "QUARANTINE_BATCH",
+        "action": "QUARANTINE_RECOMMENDED",
         "max_psi": 0.3875,
         "features_evaluated": 3,
         "features": [
@@ -1209,7 +1310,8 @@
             "ks_p_value": 0.003164,
             "ks_drift_detected": true,
             "psi": 0.0652,
-            "tier": "stable"
+            "tier": "moderate",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -1307,8 +1409,21 @@
           }
         ]
       },
+      "quarantine_recommended": true,
       "quarantined": true,
-      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.3875)"
+      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.3875)",
+      "drift_status": "critical",
+      "gate": {
+        "source": "CreditBureau_Pull",
+        "gate_action": "ENFORCED_QUARANTINE",
+        "admitted": false,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\CreditBureau_Pull_19520641_quarantined.csv",
+        "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.3875)",
+        "audit_id": "CreditBureau_Pull_19520641",
+        "timestamp": "2026-11-18T08:48:53.111299+00:00",
+        "record_count": 628,
+        "screening_recommendation": "QUARANTINE_RECOMMENDED"
+      }
     },
     {
       "source": "ACH_Processor",
@@ -1394,7 +1509,8 @@
             "ks_p_value": 0.618599,
             "ks_drift_detected": false,
             "psi": 0.0314,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -1492,7 +1608,21 @@
           }
         ]
       },
-      "quarantined": false
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "drift_status": "warning",
+      "gate": {
+        "source": "ACH_Processor",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\ACH_Processor_4d569c64_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "ACH_Processor_4d569c64",
+        "timestamp": "2026-11-18T08:48:53.172363+00:00",
+        "record_count": 542,
+        "screening_recommendation": "INVESTIGATE"
+      }
     },
     {
       "source": "WireTransfer_Log",
@@ -1567,7 +1697,7 @@
       "health": "critical",
       "drift": {
         "status": "critical",
-        "action": "QUARANTINE_BATCH",
+        "action": "QUARANTINE_RECOMMENDED",
         "max_psi": 0.6836,
         "features_evaluated": 3,
         "features": [
@@ -1578,7 +1708,8 @@
             "ks_p_value": 0.000129,
             "ks_drift_detected": true,
             "psi": 0.0684,
-            "tier": "stable"
+            "tier": "moderate",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -1676,8 +1807,21 @@
           }
         ]
       },
+      "quarantine_recommended": true,
       "quarantined": true,
-      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.6836)"
+      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.6836)",
+      "drift_status": "critical",
+      "gate": {
+        "source": "WireTransfer_Log",
+        "gate_action": "ENFORCED_QUARANTINE",
+        "admitted": false,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\WireTransfer_Log_a8629b78_quarantined.csv",
+        "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.6836)",
+        "audit_id": "WireTransfer_Log_a8629b78",
+        "timestamp": "2026-11-18T08:48:53.266348+00:00",
+        "record_count": 1154,
+        "screening_recommendation": "QUARANTINE_RECOMMENDED"
+      }
     },
     {
       "source": "Compliance_Registry",
@@ -1763,7 +1907,8 @@
             "ks_p_value": 0.829963,
             "ks_drift_detected": false,
             "psi": 0.0315,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -1843,7 +1988,21 @@
           }
         ]
       },
-      "quarantined": false
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "drift_status": "healthy",
+      "gate": {
+        "source": "Compliance_Registry",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\Compliance_Registry_f40d2d4b_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "Compliance_Registry_f40d2d4b",
+        "timestamp": "2026-11-18T08:48:53.318936+00:00",
+        "record_count": 504,
+        "screening_recommendation": "PROCEED"
+      }
     },
     {
       "source": "Collections_API",
@@ -1918,7 +2077,7 @@
       "health": "critical",
       "drift": {
         "status": "critical",
-        "action": "QUARANTINE_BATCH",
+        "action": "QUARANTINE_RECOMMENDED",
         "max_psi": 0.6035,
         "features_evaluated": 3,
         "features": [
@@ -1929,7 +2088,8 @@
             "ks_p_value": 0.000201,
             "ks_drift_detected": true,
             "psi": 0.0918,
-            "tier": "stable"
+            "tier": "moderate",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -2027,8 +2187,21 @@
           }
         ]
       },
+      "quarantine_recommended": true,
       "quarantined": true,
-      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.6035)"
+      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.6035)",
+      "drift_status": "critical",
+      "gate": {
+        "source": "Collections_API",
+        "gate_action": "ENFORCED_QUARANTINE",
+        "admitted": false,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\Collections_API_2fb4b403_quarantined.csv",
+        "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.6035)",
+        "audit_id": "Collections_API_2fb4b403",
+        "timestamp": "2026-11-18T08:48:53.414196+00:00",
+        "record_count": 1092,
+        "screening_recommendation": "QUARANTINE_RECOMMENDED"
+      }
     },
     {
       "source": "CustomerPortal_Events",
@@ -2114,7 +2287,8 @@
             "ks_p_value": 0.264448,
             "ks_drift_detected": false,
             "psi": 0.0268,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -2212,7 +2386,21 @@
           }
         ]
       },
-      "quarantined": false
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "drift_status": "warning",
+      "gate": {
+        "source": "CustomerPortal_Events",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CustomerPortal_Events_7cb248f3_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "CustomerPortal_Events_7cb248f3",
+        "timestamp": "2026-11-18T08:48:53.474585+00:00",
+        "record_count": 1158,
+        "screening_recommendation": "INVESTIGATE"
+      }
     },
     {
       "source": "ThirdPartyRisk_Feed",
@@ -2287,7 +2475,7 @@
       "health": "critical",
       "drift": {
         "status": "critical",
-        "action": "QUARANTINE_BATCH",
+        "action": "QUARANTINE_RECOMMENDED",
         "max_psi": 0.5414,
         "features_evaluated": 3,
         "features": [
@@ -2298,7 +2486,8 @@
             "ks_p_value": 0.043712,
             "ks_drift_detected": false,
             "psi": 0.0318,
-            "tier": "stable"
+            "tier": "stable",
+            "status": "evaluated"
           },
           {
             "feature": "status",
@@ -2396,45 +2585,58 @@
           }
         ]
       },
+      "quarantine_recommended": true,
       "quarantined": true,
-      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.5414)"
+      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.5414)",
+      "drift_status": "critical",
+      "gate": {
+        "source": "ThirdPartyRisk_Feed",
+        "gate_action": "ENFORCED_QUARANTINE",
+        "admitted": false,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\ThirdPartyRisk_Feed_6a6b952c_quarantined.csv",
+        "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.5414)",
+        "audit_id": "ThirdPartyRisk_Feed_6a6b952c",
+        "timestamp": "2026-11-18T08:48:53.540844+00:00",
+        "record_count": 958,
+        "screening_recommendation": "QUARANTINE_RECOMMENDED"
+      }
     },
     {
       "source": "RegulatoryReport_DB",
-      "records": 489,
+      "records": 3,
       "checks": [
         {
           "check": "Null Amount Check",
           "category": "Completeness",
-          "total": 489,
-          "passed": 487,
-          "failed": 2,
-          "pct_pass": 99.6,
-          "severity": "high"
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "pct_pass": 100.0,
+          "severity": "pass"
         },
         {
           "check": "Null Account ID Check",
           "category": "Completeness",
-          "total": 489,
-          "passed": 484,
-          "failed": 5,
-          "pct_pass": 99.0,
-          "severity": "high"
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "pct_pass": 100.0,
+          "severity": "pass"
         },
         {
           "check": "No Negative Amount",
           "category": "Business Rule",
-          "total": 489,
-          "passed": 486,
-          "failed": 3,
-          "pct_pass": 99.4,
-          "severity": "high"
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "pct_pass": 100.0,
+          "severity": "pass"
         },
         {
           "check": "No Future Dates",
           "category": "Business Rule",
-          "total": 489,
-          "passed": 489,
+          "total": 3,
+          "passed": 3,
           "failed": 0,
           "pct_pass": 100.0,
           "severity": "pass"
@@ -2442,128 +2644,57 @@
         {
           "check": "Valid Status Code",
           "category": "Referential Integrity",
-          "total": 489,
-          "passed": 488,
-          "failed": 1,
-          "pct_pass": 99.8,
-          "severity": "medium"
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "pct_pass": 100.0,
+          "severity": "pass"
         },
         {
           "check": "Unique Record ID",
           "category": "Uniqueness",
-          "total": 489,
-          "passed": 483,
-          "failed": 6,
-          "pct_pass": 98.8,
-          "severity": "high"
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "pct_pass": 100.0,
+          "severity": "pass"
         },
         {
           "check": "Amount Range Check",
           "category": "Range Validation",
-          "total": 489,
-          "passed": 487,
-          "failed": 2,
-          "pct_pass": 99.6,
-          "severity": "low"
+          "total": 3,
+          "passed": 3,
+          "failed": 0,
+          "pct_pass": 100.0,
+          "severity": "pass"
         }
       ],
-      "total_issues": 19,
-      "overall_pass_pct": 99.4,
+      "total_issues": 0,
+      "overall_pass_pct": 100.0,
       "health": "healthy",
       "drift": {
-        "status": "healthy",
-        "action": "PROCEED",
-        "max_psi": 0.0287,
-        "features_evaluated": 3,
-        "features": [
-          {
-            "feature": "amount",
-            "type": "continuous",
-            "ks_statistic": 0.0409,
-            "ks_p_value": 0.624765,
-            "ks_drift_detected": false,
-            "psi": 0.0287,
-            "tier": "stable"
-          },
-          {
-            "feature": "status",
-            "type": "categorical",
-            "psi": 0.0279,
-            "tier": "stable",
-            "categories": [
-              {
-                "category": "COMPLETED",
-                "baseline_pct": 83.3,
-                "current_pct": 79.96,
-                "psi_contribution": 0.00137
-              },
-              {
-                "category": "FAILED",
-                "baseline_pct": 5.3,
-                "current_pct": 6.13,
-                "psi_contribution": 0.00122
-              },
-              {
-                "category": "NULL",
-                "baseline_pct": 0.0,
-                "current_pct": 0.2,
-                "psi_contribution": 0.0203
-              },
-              {
-                "category": "PENDING",
-                "baseline_pct": 9.0,
-                "current_pct": 11.25,
-                "psi_contribution": 0.00501
-              },
-              {
-                "category": "REVERSED",
-                "baseline_pct": 2.4,
-                "current_pct": 2.45,
-                "psi_contribution": 1e-05
-              }
-            ]
-          },
-          {
-            "feature": "currency",
-            "type": "categorical",
-            "psi": 0.0109,
-            "tier": "stable",
-            "categories": [
-              {
-                "category": "CAD",
-                "baseline_pct": 1.4,
-                "current_pct": 2.45,
-                "psi_contribution": 0.00592
-              },
-              {
-                "category": "EUR",
-                "baseline_pct": 4.2,
-                "current_pct": 4.5,
-                "psi_contribution": 0.00021
-              },
-              {
-                "category": "GBP",
-                "baseline_pct": 3.4,
-                "current_pct": 3.89,
-                "psi_contribution": 0.00065
-              },
-              {
-                "category": "JPY",
-                "baseline_pct": 1.8,
-                "current_pct": 2.66,
-                "psi_contribution": 0.00335
-              },
-              {
-                "category": "USD",
-                "baseline_pct": 89.2,
-                "current_pct": 86.5,
-                "psi_contribution": 0.00083
-              }
-            ]
-          }
-        ]
+        "status": "insufficient_data",
+        "action": "NOT_EVALUATED",
+        "max_psi": null,
+        "features_evaluated": 0,
+        "reason": "Sample size below minimum threshold (baseline=1000, current=3, min_required=5)",
+        "features": []
       },
-      "quarantined": false
+      "drift_status": "insufficient_data",
+      "quarantine_recommended": false,
+      "quarantined": false,
+      "quarantine_reason": null,
+      "gate": {
+        "source": "RegulatoryReport_DB",
+        "gate_action": "ADMITTED",
+        "admitted": true,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\RegulatoryReport_DB_4fd58846_clean.csv",
+        "quarantine_reason": null,
+        "audit_id": "RegulatoryReport_DB_4fd58846",
+        "timestamp": "2026-11-18T08:48:53.571246+00:00",
+        "record_count": 3,
+        "screening_recommendation": "NOT_EVALUATED"
+      }
     },
     {
       "source": "BranchOps_Export",
@@ -2573,27 +2704,27 @@
           "check": "Null Amount Check",
           "category": "Completeness",
           "total": 1004,
-          "passed": 989,
-          "failed": 15,
-          "pct_pass": 98.5,
+          "passed": 985,
+          "failed": 19,
+          "pct_pass": 98.1,
           "severity": "high"
         },
         {
           "check": "Null Account ID Check",
           "category": "Completeness",
           "total": 1004,
-          "passed": 1000,
-          "failed": 4,
-          "pct_pass": 99.6,
+          "passed": 990,
+          "failed": 14,
+          "pct_pass": 98.6,
           "severity": "high"
         },
         {
           "check": "No Negative Amount",
           "category": "Business Rule",
           "total": 1004,
-          "passed": 991,
-          "failed": 13,
-          "pct_pass": 98.7,
+          "passed": 993,
+          "failed": 11,
+          "pct_pass": 98.9,
           "severity": "high"
         },
         {
@@ -2618,56 +2749,57 @@
           "check": "Unique Record ID",
           "category": "Uniqueness",
           "total": 1004,
-          "passed": 995,
-          "failed": 9,
-          "pct_pass": 99.1,
+          "passed": 989,
+          "failed": 15,
+          "pct_pass": 98.5,
           "severity": "high"
         },
         {
           "check": "Amount Range Check",
           "category": "Range Validation",
           "total": 1004,
-          "passed": 1001,
-          "failed": 3,
-          "pct_pass": 99.7,
+          "passed": 996,
+          "failed": 8,
+          "pct_pass": 99.2,
           "severity": "low"
         }
       ],
-      "total_issues": 54,
-      "overall_pass_pct": 99.2,
+      "total_issues": 77,
+      "overall_pass_pct": 98.9,
       "health": "critical",
       "drift": {
         "status": "critical",
-        "action": "QUARANTINE_BATCH",
-        "max_psi": 1.1203,
+        "action": "QUARANTINE_RECOMMENDED",
+        "max_psi": 1.0604,
         "features_evaluated": 3,
         "features": [
           {
             "feature": "amount",
             "type": "continuous",
-            "ks_statistic": 0.3023,
+            "ks_statistic": 0.2913,
             "ks_p_value": 0.0,
             "ks_drift_detected": true,
-            "psi": 0.6982,
-            "tier": "significant"
+            "psi": 0.667,
+            "tier": "significant",
+            "status": "evaluated"
           },
           {
             "feature": "status",
             "type": "categorical",
-            "psi": 1.1203,
+            "psi": 1.0604,
             "tier": "significant",
             "categories": [
               {
                 "category": "???",
                 "baseline_pct": 0.0,
-                "current_pct": 0.4,
-                "psi_contribution": 0.0422
+                "current_pct": 0.2,
+                "psi_contribution": 0.01972
               },
               {
                 "category": "COMPLETED",
-                "baseline_pct": 82.3,
-                "current_pct": 35.86,
-                "psi_contribution": 0.38587
+                "baseline_pct": 80.8,
+                "current_pct": 34.66,
+                "psi_contribution": 0.39049
               },
               {
                 "category": "ERROR",
@@ -2677,78 +2809,91 @@
               },
               {
                 "category": "FAILED",
-                "baseline_pct": 5.6,
-                "current_pct": 25.6,
-                "psi_contribution": 0.30391
+                "baseline_pct": 6.1,
+                "current_pct": 24.4,
+                "psi_contribution": 0.25374
               },
               {
                 "category": "NULL",
                 "baseline_pct": 0.0,
-                "current_pct": 0.1,
-                "psi_contribution": 0.00917
+                "current_pct": 0.4,
+                "psi_contribution": 0.0422
               },
               {
                 "category": "PENDING",
-                "baseline_pct": 9.3,
-                "current_pct": 22.01,
-                "psi_contribution": 0.10952
+                "baseline_pct": 9.4,
+                "current_pct": 24.2,
+                "psi_contribution": 0.14
               },
               {
                 "category": "REVERSED",
-                "baseline_pct": 2.8,
-                "current_pct": 15.54,
-                "psi_contribution": 0.21828
+                "baseline_pct": 3.7,
+                "current_pct": 15.74,
+                "psi_contribution": 0.17426
               },
               {
                 "category": "UNKNOWN",
                 "baseline_pct": 0.0,
-                "current_pct": 0.4,
-                "psi_contribution": 0.0422
+                "current_pct": 0.3,
+                "psi_contribution": 0.03079
               }
             ]
           },
           {
             "feature": "currency",
             "type": "categorical",
-            "psi": 0.0071,
+            "psi": 0.012,
             "tier": "stable",
             "categories": [
               {
                 "category": "CAD",
-                "baseline_pct": 2.1,
-                "current_pct": 1.59,
-                "psi_contribution": 0.0014
+                "baseline_pct": 1.7,
+                "current_pct": 2.29,
+                "psi_contribution": 0.00176
               },
               {
                 "category": "EUR",
-                "baseline_pct": 5.2,
-                "current_pct": 4.28,
-                "psi_contribution": 0.00178
+                "baseline_pct": 4.5,
+                "current_pct": 5.78,
+                "psi_contribution": 0.00319
               },
               {
                 "category": "GBP",
-                "baseline_pct": 1.7,
-                "current_pct": 2.09,
-                "psi_contribution": 0.00081
+                "baseline_pct": 3.0,
+                "current_pct": 3.39,
+                "psi_contribution": 0.00047
               },
               {
                 "category": "JPY",
-                "baseline_pct": 2.2,
-                "current_pct": 1.49,
-                "psi_contribution": 0.00273
+                "baseline_pct": 2.9,
+                "current_pct": 1.69,
+                "psi_contribution": 0.00649
               },
               {
                 "category": "USD",
-                "baseline_pct": 88.8,
-                "current_pct": 90.54,
-                "psi_contribution": 0.00034
+                "baseline_pct": 87.9,
+                "current_pct": 86.85,
+                "psi_contribution": 0.00013
               }
             ]
           }
         ]
       },
+      "quarantine_recommended": true,
       "quarantined": true,
-      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 1.1203)"
+      "quarantine_reason": "Statistical distribution drift critical (Max PSI: 1.0604)",
+      "drift_status": "critical",
+      "gate": {
+        "source": "BranchOps_Export",
+        "gate_action": "ENFORCED_QUARANTINE",
+        "admitted": false,
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\BranchOps_Export_940975b6_quarantined.csv",
+        "quarantine_reason": "Statistical distribution drift critical (Max PSI: 1.0604)",
+        "audit_id": "BranchOps_Export_940975b6",
+        "timestamp": "2026-11-18T08:48:53.619618+00:00",
+        "record_count": 1004,
+        "screening_recommendation": "QUARANTINE_RECOMMENDED"
+      }
     }
   ]
 }

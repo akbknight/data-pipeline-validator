@@ -1,14 +1,17 @@
 # Data Pipeline Validator
 
-Automated validation framework for multi-source financial data pipelines with dual-engine quality control: 7 discrete static invariant checks and continuous statistical distribution drift detection. Simulates the quality control layer of an enterprise data aggregation system — enforcing data contracts and quarantining drifted batches before downstream consumption.
+Automated validation framework for multi-source financial data pipelines with dual-engine quality control: 7 discrete static invariant checks, statistical distribution drift screening, and downstream ingestion gate enforcement.
+
+> **Demonstration Scope Note:**
+> All data sources, issue injections, and baseline distributions in this repository are **synthetic demonstrations** modeled after typical banking, payment, and transaction schemas. They are designed to benchmark static rule validation, distribution drift screening, and downstream gate enforcement under controlled conditions.
 
 **Live demo:** [akbknight.github.io/data-pipeline-validator](https://akbknight.github.io/data-pipeline-validator/)
 
 ---
 
-## What It Validates
+## Architecture & Quality Tiers
 
-The validator ingests multi-source financial data (15 sources, 12,000+ records) and runs two orthogonal quality tiers:
+The framework executes two orthogonal quality tiers followed by physical downstream gate routing:
 
 ### 1. Static Contract & Invariant Checks
 
@@ -22,22 +25,24 @@ The validator ingests multi-source financial data (15 sources, 12,000+ records) 
 | Unique Record ID | Uniqueness | Duplicate ingestion from ETL retry loops |
 | Amount Range Check | Range Validation | $0 extractions and $10M+ outliers requiring manual review |
 
-### 2. Statistical Distribution Drift Detection
+### 2. Statistical Distribution Drift Screening
 
 | Test | Target Features | Metric | Purpose / Action Gate |
 |---|---|---|---|
 | **Two-Sample Kolmogorov-Smirnov** | `amount` | Supremum eCDF Distance ($D$) & Asymptotic $p$-value | Detects continuous location/scale shifts at $\alpha = 0.01$ |
 | **Population Stability Index (PSI)** | `amount` (deciles), `status`, `currency` | $\sum (P_k - Q_k) \ln(P_k / Q_k)$ with Laplace smoothing | Quantifies empirical distribution shift across risk tiers |
 
-**Drift Risk Tiers & Automated Actions:**
-- **$\text{PSI} < 0.10$**: Stable / Low Risk $\implies$ Automated processing proceeds (`PROCEED`)
-- **$0.10 \le \text{PSI} < 0.25$**: Moderate Drift $\implies$ Alert raised for investigation (`INVESTIGATE`)
-- **$\text{PSI} \ge 0.25$**: Significant Drift $\implies$ **Batch Quarantined** (`QUARANTINE_BATCH`) even if 100% of static checks pass.
+#### Screening Principles vs Definite Corruption
+- **Configurable Screening Rules:** Drift thresholds ($\alpha = 0.01$, $\text{PSI} \ge 0.25$) operate as screening heuristics, not definitive proof of data corruption or fraud. Legitimate business shifts (e.g. seasonal promotions, market expansions, portfolio acquisitions) routinely shift distributions while remaining completely valid.
+- **Sample Size Sensitivity & Insufficient Data:** Tests require sufficient statistical power. Batches with fewer than `min_samples` (default: 5 records) return an explicit `'insufficient_data'` / `'NOT_EVALUATED'` state rather than inaccurate `'stable'` designations.
+- **Robust Fallback Calculation:** Implements an exact eCDF calculation with a dual-branch Kolmogorov distribution survival function (Jacobi theta transformation for $z < 0.3$, Smirnov series for $z \ge 0.3$). Evaluated against SciPy across identical (`np.arange(100)` $\implies D=0, p=1.0$), near-identical, shifted, small-sample, and tied-value fixtures.
 
-Each source receives an overall health classification:
-- **healthy**: $\ge 99.0\%$ static pass rate AND stable distribution drift
-- **warning**: $97.5\% - 98.9\%$ static pass rate OR moderate distribution drift
-- **critical / quarantined**: $< 97.5\%$ static pass rate OR significant distribution drift ($\text{PSI} \ge 0.25$)
+### 3. Downstream Ingestion Gate Enforcement
+
+Validation and screening produce recommendations (`'QUARANTINE_RECOMMENDED'`, `'INVESTIGATE'`, `'PROCEED'`, `'NOT_EVALUATED'`). The downstream gate (`src/pipeline/gate.py`) enforces physical routing:
+- **Enforced Quarantine:** Feeds triggering critical static failures or critical drift screening are blocked from the clean dataset store and isolated to `data/quarantine/{source}_{id}_quarantined.csv` alongside an immutable JSON audit manifest recording the quarantine reason, timestamp, record count, and drift metrics.
+- **Clean Ingestion:** Feeds passing validation are committed to the downstream clean dataset store (`data/clean/{source}_{id}_clean.csv`).
+- **Insufficient Data Routing:** Micro-batches are admitted with an unverified screening audit flag or held according to gate policy.
 
 ---
 
@@ -47,191 +52,101 @@ Each source receives an overall health classification:
 git clone https://github.com/akbknight/data-pipeline-validator.git
 cd data-pipeline-validator
 
+# Requires Python >= 3.10 with pandas, numpy, scipy, pyyaml
 pip install -r requirements.txt
 
-# Run the full validation pipeline (static checks + drift detection)
+# Run full pipeline: static validation, drift screening, gate enforcement, HTML sync
 python validate.py
-# Outputs: validation_report.json and synchronizes index.html
 
-# Run modular entry point with optional CLI flags
+# Modular CLI with optional flags
 python -m src.cli.run
 python -m src.cli.run --no-drift    # run static integrity checks only
+python -m src.cli.run --no-sync     # do not update inline DATA in index.html
 
-# Run complete pytest test suite (41 tests)
+# Run complete pytest test suite (50 tests)
 pytest tests/ -v
 
-# Run real Headless Google Chrome browser smoke test
+# Run Headless Google Chrome browser smoke test
 node tests/test_browser_smoke.cjs
-# or: make test-browser
 ```
 
 ---
 
-## Sample Output
+## Demonstration Sample Output
 
 ```
-Data Pipeline Validator & Statistical Drift Monitor
-====================================================
-Processing 15 sources (12,012 total records)...
-Statistical drift detection: ENABLED (KS 2-sample alpha=0.01, PSI deciles)
-  [01] CoreBanking_API          !! warning   98.4% (118 issues) | Drift PSI: 0.230 [INVESTIGATE]
-  [02] CRM_Export               XX critical  97.4% (94 issues)  | Drift PSI: 0.296 [QUARANTINE_BATCH]
-  [03] LoanServicing_DB         OK healthy   99.8% (6 issues)   | Drift PSI: 0.052 [PROCEED]
-  [04] CardTrans_Stream         !! warning   98.9% (87 issues)  | Drift PSI: 0.148 [INVESTIGATE]
-  [05] AML_Feed                 OK healthy   99.8% (10 issues)  | Drift PSI: 0.050 [PROCEED]
-  [06] FraudAlert_API           OK healthy   99.0% (45 issues)  | Drift PSI: 0.083 [PROCEED]
-  [07] CreditBureau_Pull        XX critical  96.5% (154 issues) | Drift PSI: 0.388 [QUARANTINE_BATCH]
-  [08] ACH_Processor            !! warning   99.3% (26 issues)  | Drift PSI: 0.102 [INVESTIGATE]
-  [09] WireTransfer_Log         XX critical  95.7% (347 issues) | Drift PSI: 0.684 [QUARANTINE_BATCH]
-  [10] Compliance_Registry      OK healthy   99.7% (12 issues)  | Drift PSI: 0.040 [PROCEED]
-  [11] Collections_API          XX critical  96.0% (309 issues) | Drift PSI: 0.604 [QUARANTINE_BATCH]
-  [12] CustomerPortal_Events    !! warning   98.8% (97 issues)  | Drift PSI: 0.156 [INVESTIGATE]
-  [13] ThirdPartyRisk_Feed      XX critical  96.9% (205 issues) | Drift PSI: 0.541 [QUARANTINE_BATCH]
-  [14] RegulatoryReport_DB      OK healthy   99.4% (19 issues)  | Drift PSI: 0.029 [PROCEED]
-  [15] BranchOps_Export         XX critical  99.2% (54 issues)  | Drift PSI: 1.120 [QUARANTINE_BATCH]
+Data Pipeline Validator & Statistical Drift Screening Monitor
+================================================================
+Processing 15 synthetic demonstration sources (11,526 total records)...
+Statistical drift screening: ENABLED (KS alpha=0.01, PSI deciles, min_samples=5)
+Downstream gate enforcement: ACTIVE (Policy: quarantine_on_critical)
+  [01] CoreBanking_API          !! warning   98.4% (118 issues) | Drift PSI: 0.230 [INVESTIGATE] -> Gate: ADMITTED
+  [02] CRM_Export               XX critical  97.4% (94 issues)  | Drift PSI: 0.296 [QUARANTINE_RECOMMENDED] -> Gate: ENFORCED_QUARANTINE
+  [03] LoanServicing_DB         OK healthy   99.8% (6 issues)   | Drift PSI: 0.052 [PROCEED] -> Gate: ADMITTED
+  [04] CardTrans_Stream         !! warning   98.9% (87 issues)  | Drift PSI: 0.148 [INVESTIGATE] -> Gate: ADMITTED
+  [05] AML_Feed                 OK healthy   99.8% (10 issues)  | Drift PSI: 0.050 [PROCEED] -> Gate: ADMITTED
+  [06] FraudAlert_API           OK healthy   99.0% (45 issues)  | Drift PSI: 0.083 [PROCEED] -> Gate: ADMITTED
+  [07] CreditBureau_Pull        XX critical  96.5% (154 issues) | Drift PSI: 0.388 [QUARANTINE_RECOMMENDED] -> Gate: ENFORCED_QUARANTINE
+  [08] ACH_Processor            !! warning   99.3% (26 issues)  | Drift PSI: 0.102 [INVESTIGATE] -> Gate: ADMITTED
+  [09] WireTransfer_Log         XX critical  95.7% (347 issues) | Drift PSI: 0.684 [QUARANTINE_RECOMMENDED] -> Gate: ENFORCED_QUARANTINE
+  [10] Compliance_Registry      OK healthy   99.7% (12 issues)  | Drift PSI: 0.040 [PROCEED] -> Gate: ADMITTED
+  [11] Collections_API          XX critical  96.0% (309 issues) | Drift PSI: 0.604 [QUARANTINE_RECOMMENDED] -> Gate: ENFORCED_QUARANTINE
+  [12] CustomerPortal_Events    !! warning   98.8% (97 issues)  | Drift PSI: 0.156 [INVESTIGATE] -> Gate: ADMITTED
+  [13] ThirdPartyRisk_Feed      XX critical  96.9% (205 issues) | Drift PSI: 0.541 [QUARANTINE_RECOMMENDED] -> Gate: ENFORCED_QUARANTINE
+  [14] RegulatoryReport_DB      OK healthy  100.0% (0 issues)   | Drift PSI:   N/A [NOT_EVALUATED] -> Gate: ADMITTED
+  [15] BranchOps_Export         XX critical  98.9% (77 issues)  | Drift PSI: 1.060 [QUARANTINE_RECOMMENDED] -> Gate: ENFORCED_QUARANTINE
 
-Summary: 12,012 records · 1,583 issues · 5 healthy / 4 warning / 6 critical
-Drift Summary: 5 stable / 4 warning / 6 critical (6 quarantined) · Mean PSI: 0.3015
-Completed in 0.65s · Saved: validation_report.json
+Summary: 11,526 records · 1587 issues · 5 healthy / 4 warning / 6 critical
+Drift Screening: 4 stable / 4 warning / 6 critical / 1 insufficient data · Mean PSI: 0.3167
+Gate Enforcement: 6 quarantined (isolated) · 9 admitted (clean) · 0 held
+Completed in 0.95s · Saved: validation_report.json
 ```
 
 ---
 
 ## Configuration
 
-All validation rules, health thresholds, and simulation parameters are controlled by `configs/validation/rules.yaml` — no code changes required to adjust rule parameters.
+Rules, thresholds, and simulation parameters are configured in `configs/validation/rules.yaml`:
 
 ```yaml
-rules:
-  amounts:
-    allow_negative: false
-    max_value: 10000000.0
-    allow_zero: false
+drift:
+  enabled: true
+  min_samples: 5
+  alpha: 0.01
+  psi_thresholds:
+    warning: 0.10
+    critical: 0.25
+  features:
+    continuous:
+      - amount
+    categorical:
+      - status
+      - currency
 
-  status_codes:
-    valid_values: [COMPLETED, PENDING, FAILED, REVERSED]
-
-thresholds:
-  health_healthy: 99.0
-  health_warning: 97.5
-
-simulation:
-  n_sources: 15
-  seed: 42
-```
-
-See `configs/validation/rules.yaml` for the full configuration reference.
-
----
-
-## Project Structure
-
-```
-data-pipeline-validator/
-├── validate.py                  # Root entry point (backwards-compatible shim)
-├── validation_report.json       # Pre-computed pipeline output with drift metrics
-├── index.html                   # Interactive dashboard (Chart.js + Drift Inspector)
-├── configs/
-│   └── validation/rules.yaml   # Rules, thresholds & statistical drift config
-├── src/
-│   ├── data/generator.py        # Synthetic data & baseline distribution generation
-│   ├── checks/                  # 7 static invariant checks + drift module
-│   │   └── drift.py             # KS 2-sample & PSI drift detection engine
-│   ├── pipeline/validator.py    # Per-source validation & quarantine orchestrator
-│   ├── pipeline/runner.py       # Full pipeline loop, drift summary & HTML sync
-│   └── cli/run.py               # CLI entry point with flags
-├── tests/
-│   ├── test_checks.py           # Unit tests (18 tests across 7 static checks)
-│   ├── test_drift.py            # Statistical drift & quarantine tests (13 tests)
-│   ├── test_validator.py        # Integration tests for validate_source() (10 tests)
-│   └── test_browser_smoke.cjs   # Headless Chrome browser smoke test (0 defects)
-├── docs/
-│   ├── methodology.md           # ISO 8000 dimensions and check rationale
-│   ├── architecture.md          # Data flow and module dependency diagram
-│   ├── decision_log.md          # Key design decisions with rationale
-│   └── data_dictionary.md       # Field documentation for all schemas
-└── reports/
-    ├── research_notes.md        # DAMA data quality dimensions, references
-    ├── eda.md                   # Synthetic dataset characterisation
-    └── results.md               # Validation results interpretation
+gate:
+  policy: "quarantine_on_critical"
+  insufficient_data_policy: "admit_with_screening_flag"
+  clean_dir: "data/clean"
+  quarantine_dir: "data/quarantine"
+  held_dir: "data/held"
 ```
 
 ---
 
-## Check Category Descriptions
+## Test Suites
 
-**Completeness** (ISO 8000 dimension: Completeness)
-Detects missing values in mandatory fields. Both `amount` and `account_id` are required for every transaction record. Null rate > 0% triggers severity high.
+The repository is covered by 50 automated tests in `tests/`:
 
-**Business Rule** (ISO 8000 dimension: Accuracy / Consistency)
-Enforces domain-specific invariants: transaction amounts must be non-negative (reversals use `status=REVERSED` with a positive amount); transaction dates must not be in the future beyond a configurable tolerance window.
-
-**Referential Integrity** (ISO 8000 dimension: Validity)
-Validates enumerated field values against authorised sets. Status codes (`COMPLETED`, `PENDING`, `FAILED`, `REVERSED`) and currency codes (`USD`, `EUR`, `GBP`, `JPY`, `CAD`, `AUD`, `CHF`) must belong to the defined reference set.
-
-**Uniqueness** (ISO 8000 dimension: Uniqueness)
-Detects duplicate `record_id` values within each source batch. Duplicates indicate ETL idempotency failures or parallel extraction collisions.
-
-**Range Validation** (ISO 8000 dimension: Accuracy)
-Verifies that `amount` values fall within the expected range: > $0 and <= $10M per transaction. Zero values indicate extraction failures; values above $10M require manual review.
+- `tests/test_checks.py` (18 tests): verifies individual static rule invariants.
+- `tests/test_drift.py` (15 tests): verifies KS fallback calculation, SciPy parity across edge cases, continuous/categorical PSI, Laplace smoothing, and insufficient-data handling.
+- `tests/test_gate.py` (4 tests): verifies downstream gate admission, quarantine isolation, JSON manifests, and hold policies.
+- `tests/test_validator.py` (13 tests): verifies multi-source orchestration, health tiering, and quarantine recommendation triggers.
+- `tests/test_browser_smoke.cjs`: executes Headless Google Chrome against `index.html` to verify DOM rendering, KPI cards, table row accordion expansion, drift inspection panel, gate callouts, and dark/light theme toggle with zero console errors.
 
 ---
 
-## Data Model
+## Methodological Boundaries
 
-The synthetic dataset models financial transaction records from 15 of 50 named enterprise-style sources (core banking, AML, wire transfers, card processing, regulatory reporting, etc.).
-
-Each transaction record contains:
-
-| Field | Description |
-|---|---|
-| `record_id` | Unique transaction identifier |
-| `account_id` | Customer account identifier |
-| `transaction_date` | Date of transaction (2024 calendar year) |
-| `amount` | Transaction amount — log-normal distribution (mean≈$4,915, heavy right tail to ~$1.8M at 99th pct) |
-| `status` | Lifecycle status (COMPLETED 82%, PENDING 10%, FAILED 5%, REVERSED 3%) |
-| `source_code` | 6-character source identifier |
-| `currency` | ISO 4217 currency code (USD 88%, EUR 5%, GBP 3%, JPY 2%, CAD 2%) |
-
-Issue injection uses a tiered quality model: 50% of sources are high-quality (1–4% issue rate), 30% moderate (5–14%), and 20% poor (15–35%) — simulating realistic enterprise data quality distribution.
-
-See `docs/data_dictionary.md` for the full field reference and `docs/methodology.md` for the synthetic data model rationale.
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| Data generation | Python, NumPy (log-normal distribution), pandas |
-| Validation engine | pandas-based rule assertions, pyyaml config |
-| Testing | pytest (28 tests) |
-| Dashboard | Chart.js 4, HTML/CSS/JS |
-| Deployment | GitHub Pages |
-| Package metadata | PEP 517 (pyproject.toml) |
-
----
-
-## Methodology
-
-The validation framework is designed around the ISO 8000 / DAMA data quality dimensions most relevant to financial transaction pipelines. See `docs/methodology.md` for detailed coverage of:
-
-- How each of the 7 checks maps to ISO 8000 data quality dimensions
-- Why log-normal distribution is appropriate for financial transaction amounts
-- Health scoring threshold derivation and industry SLA alignment
-- Tiered quality model design
-
----
-
-## Why This Project
-
-In enterprise financial data pipelines — such as platforms ingesting public records, bankruptcy filings, and account registries — automated validation is critical to prevent malformed or unverified records from corrupting downstream credit risk and compliance workflows.
-
-This project demonstrates a standalone, modular validation framework inspired by production financial ETL quality control patterns: enforcing data contracts, referential integrity, and business rule assertions across simulated multi-source feeds before data is committed to storage.
-
----
-
-## Author
-
-**Akshay Kumar**
-[linkedin.com/in/akshaykumardl](https://www.linkedin.com/in/akshaykumardl/) | [akbknight.github.io](https://akbknight.github.io)
+- **Synthetic Data Benchmark:** All data sources, issue rates, and baseline distributions are synthetic demonstrations modeled after banking and payment schemas.
+- **Screening Heuristics:** KS and PSI drift scores serve as screening alerts. Automated quarantine in production must consider sample size, effect size, multiple testing adjustments, and business domain context.
+- **Batch Processing Scope:** Operates on batch-level tabular snapshots evaluated against a reference baseline. Does not perform real-time continuous Kafka streaming or automated self-healing data repair.

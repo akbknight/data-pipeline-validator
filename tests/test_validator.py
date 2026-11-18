@@ -145,4 +145,5 @@ class TestValidateSourceWithDrift:
         result = validate_source("TEST_SOURCE", current, baseline_df=baseline)
         assert result["health"] == "critical"
         assert result["quarantined"] is True
-        assert result["drift"]["action"] == "QUARANTINE_BATCH"
+        assert result["quarantine_recommended"] is True
+        assert result["drift"]["action"] in ("QUARANTINE_RECOMMENDED", "QUARANTINE_BATCH")

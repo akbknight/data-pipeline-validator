@@ -1,37 +1,33 @@
 # configs/validation/rules.yaml
 # ============================================================
-# Validation rules and pipeline configuration for the
-# data-pipeline-validator framework.
+# Validation rules, statistical drift screening thresholds, and
+# downstream gate routing configuration for the data-pipeline-validator.
 #
-# Edit this file to reconfigure checks without touching code.
+# NOTE: All feeds, benchmarks, and baseline references are synthetic
+# demonstrations modeled after enterprise payment and banking schemas.
 # ============================================================
 
 rules:
 
   amounts:
-    # Reject negative transaction amounts (debits/credits are always positive
-    # in this schema; reversals use status=REVERSED with a positive amount)
+    # Reject negative transaction amounts (reversals use status=REVERSED)
     allow_negative: false
 
-    # Upper bound per single transaction; anything above triggers Range Validation
-    # failure.  Derived from expected log-normal tail — transactions > $10M are
-    # operationally implausible in the covered source categories and require
-    # manual review.
+    # Upper bound per single transaction; values above trigger Range Validation failure
     max_value: 10000000.0
 
-    # Zero-value transactions are meaningless; treat as data extraction errors
+    # Zero-value transactions treated as data extraction anomalies
     allow_zero: false
 
   dates:
     # Reject future-dated transaction_date values
     allow_future: false
 
-    # Allow up to N days in the future to absorb timezone drift and
-    # end-of-day batch processing timestamps
+    # Allow up to N days in the future to absorb timezone drift
     future_tolerance_days: 1
 
   status_codes:
-    # Authorised status lifecycle values (ISO-style enumeration)
+    # Authorised status lifecycle values
     valid_values:
       - COMPLETED
       - PENDING
@@ -54,25 +50,31 @@ rules:
       - CHF
 
 # ── Health scoring thresholds ─────────────────────────────────────────────
-# Three-tier system aligned with typical financial pipeline SLA definitions:
+# Three-tier system aligned with SLA definitions:
 #   healthy  — automated processing can proceed without intervention
 #   warning  — alert raised; data team reviews before end-of-day batch
-#   critical — pipeline halted; incident response triggered
+#   critical — pipeline halted; quarantine recommended
 thresholds:
   health_healthy: 99.0    # >= 99.0% overall pass rate → healthy
   health_warning: 97.5    # >= 97.5% overall pass rate → warning
                           # <  97.5% overall pass rate → critical
 
-# ── Statistical distribution drift monitoring ───────────────────────────────
-# Evaluates distributional shift between baseline and incoming batches:
-#   - Two-sample Kolmogorov-Smirnov test for continuous numerical features (amount)
+# ── Statistical distribution drift screening ──────────────────────────────
+# Configurable screening rules comparing baseline and incoming batches:
+#   - Two-Sample Kolmogorov-Smirnov test for continuous numerical features (amount)
 #   - Population Stability Index (PSI) for numerical and categorical features
-# Standard industry risk thresholds:
-#   PSI < 0.10: Stable / low risk
-#   0.10 <= PSI < 0.25: Moderate drift / warning alert
-#   PSI >= 0.25: Significant drift / quarantine batch
+#
+# Methodological Screening Principles:
+#   - Drift screening thresholds flag shifts relative to a reference baseline.
+#   - Drift alone does not establish corruption or fraud; legitimate business changes
+#     (e.g., promotions, seasonality) also alter transaction distributions.
+#   - Thresholds are screening rules; automated blocking requires evaluation of sample
+#     size, practical effect size, and business domain context.
+#   - Minimum sample size requirement: batches below `min_samples` return an explicit
+#     'insufficient_data' / 'NOT_EVALUATED' state rather than false 'stable' labels.
 drift:
   enabled: true
+  min_samples: 5
   alpha: 0.01
   psi_thresholds:
     warning: 0.10
@@ -84,7 +86,19 @@ drift:
       - status
       - currency
 
-# ── Simulation parameters ─────────────────────────────────────────────────
+# ── Downstream ingestion gate enforcement ─────────────────────────────────
+# Physically enforces data contracts and screening recommendations:
+#   - clean_dir: destination store for admitted batches
+#   - quarantine_dir: isolated store for blocked/quarantined batches with JSON manifests
+#   - held_dir: buffer for batches requiring manual review or insufficient data
+gate:
+  policy: "quarantine_on_critical"   # quarantine_on_critical | audit_only
+  insufficient_data_policy: "admit_with_screening_flag" # admit_with_screening_flag | hold_for_batch
+  clean_dir: "data/clean"
+  quarantine_dir: "data/quarantine"
+  held_dir: "data/held"
+
+# ── Simulation parameters (Synthetic Demonstrations) ─────────────────────
 simulation:
   n_sources: 15
   min_records_per_source: 400
@@ -93,4 +107,4 @@ simulation:
 
 # ── Output ────────────────────────────────────────────────────────────────
 output:
-  path: "validation_report.json"   # Relative to project root
+  path: "validation_report.json"

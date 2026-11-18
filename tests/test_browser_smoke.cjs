@@ -81,11 +81,20 @@ async function runBrowserSmoke() {
     throw new Error(`Expected 15 source rows, got ${sourceRows}`);
   }
 
-  // 3. Verify Quarantine Badges
+  // 3. Verify Quarantine Badges & Insufficient Data Badges
   const quarantineBadges = await page.$$eval('.badge-quarantined', els => els.length);
   console.log(`[PASS] Found ${quarantineBadges} QUARANTINE badges.`);
+  if (quarantineBadges !== 6) {
+    throw new Error(`Expected exactly 6 QUARANTINE badges, got ${quarantineBadges}`);
+  }
 
-  // 4. Test Row Expansion & Drift Panel Rendering
+  const insufficientBadges = await page.$$eval('.badge-insufficient', els => els.length);
+  console.log(`[PASS] Found ${insufficientBadges} INSUFFICIENT DATA / NOT EVALUATED badges.`);
+  if (insufficientBadges === 0) {
+    throw new Error('Expected at least 1 INSUFFICIENT DATA badge for micro-batch source.');
+  }
+
+  // 4. Test Row Expansion, Drift Panel & Gate Callout Rendering
   const firstRow = await page.$('#source-tbody .source-row');
   await firstRow.click();
 
@@ -99,6 +108,12 @@ async function runBrowserSmoke() {
   console.log(`[PASS] Rendered ${driftPanelCount} Statistical Distribution Drift panel.`);
   if (driftPanelCount === 0) {
     throw new Error('Statistical Distribution Drift panel missing from expanded row.');
+  }
+
+  const gateCalloutCount = await page.$$eval('.gate-callout', els => els.length);
+  console.log(`[PASS] Rendered ${gateCalloutCount} Downstream Gate Callouts.`);
+  if (gateCalloutCount === 0) {
+    throw new Error('Downstream Gate Callout missing from expanded row.');
   }
 
   // 5. Test Theme Toggle

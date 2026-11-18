@@ -47,5 +47,13 @@ Desktop.ini
 *.tmp
 *.bak
 
+# Generated downstream data partitions (keep directory structure via .gitkeep)
+data/clean/*
+!data/clean/.gitkeep
+data/quarantine/*
+!data/quarantine/.gitkeep
+data/held/*
+!data/held/.gitkeep
+
 # Do NOT ignore these (dashboard reads them):
 # validation_report.json — keep in repo (pre-computed demo data)

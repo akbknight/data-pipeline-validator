@@ -1,11 +1,15 @@
 """
 src/pipeline/runner.py
 =======================
-Full-pipeline orchestrator.
+Full-pipeline orchestrator for synthetic data pipeline validation,
+statistical distribution drift screening, and downstream gate enforcement.
 
-Reads simulation parameters from the config, generates synthetic data for
-each source, delegates per-source validation to ``validate_source``,
-aggregates statistics, and writes the JSON report consumed by the dashboard.
+Executes:
+1. Synthetic demonstration data generation across configured sources.
+2. Static invariant contract checks (Completeness, Business Rules, Referential Integrity, Uniqueness, Range Bounds).
+3. Statistical distribution drift screening (Two-Sample KS test and PSI deciles).
+4. Downstream ingestion gate enforcement (isolates quarantined batches and commits clean batches).
+5. Consolidation of metrics into validation_report.json and synchronization into index.html.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from src.data.generator import (
     SOURCE_NAMES,
 )
 from src.pipeline.validator import validate_source
+from src.pipeline.gate import DownstreamGate
 
 # Project root is three levels up from this file
 _PROJECT_ROOT = Path(__file__).parent.parent.parent
@@ -43,18 +48,10 @@ def _load_config() -> dict[str, Any]:
 def run_pipeline(enable_drift: bool = True, sync_html: bool = True) -> dict[str, Any]:
     """Execute the full validation pipeline and write the JSON report.
 
-    Reads simulation parameters (n_sources, record counts, seed) from
-    ``configs/validation/rules.yaml``. For each source: establishes a baseline
-    distribution, generates synthetic data, validates static integrity rules,
-    monitors statistical distribution drift (Kolmogorov-Smirnov and PSI), and
-    enforces quarantine protocols. Writes the aggregated report to the
-    configured output path (default: ``validation_report.json``) and optionally
-    syncs it directly into ``index.html`` for standalone browser rendering.
-
     Parameters
     ----------
     enable_drift : bool, default True
-        Whether to execute statistical distribution drift monitoring.
+        Whether to execute statistical distribution drift screening.
     sync_html : bool, default True
         Whether to update the inline DATA payload in index.html.
 
@@ -65,7 +62,22 @@ def run_pipeline(enable_drift: bool = True, sync_html: bool = True) -> dict[str,
     """
     config = _load_config()
     sim = config.get("simulation", {})
+    gate_cfg = config.get("gate", {})
     output_path = _PROJECT_ROOT / config.get("output", {}).get("path", "validation_report.json")
+
+    clean_dir = _PROJECT_ROOT / gate_cfg.get("clean_dir", "data/clean")
+    quarantine_dir = _PROJECT_ROOT / gate_cfg.get("quarantine_dir", "data/quarantine")
+    held_dir = _PROJECT_ROOT / gate_cfg.get("held_dir", "data/held")
+    gate_policy = gate_cfg.get("policy", "quarantine_on_critical")
+    insufficient_policy = gate_cfg.get("insufficient_data_policy", "admit_with_screening_flag")
+
+    gate = DownstreamGate(
+        clean_dir=clean_dir,
+        quarantine_dir=quarantine_dir,
+        held_dir=held_dir,
+        gate_policy=gate_policy,
+        insufficient_data_policy=insufficient_policy,
+    )
 
     n_sources = int(sim.get("n_sources", 15))
     min_records = int(sim.get("min_records_per_source", 400))
@@ -78,11 +90,18 @@ def run_pipeline(enable_drift: bool = True, sync_html: bool = True) -> dict[str,
     demo_sources = SOURCE_NAMES[:n_sources]
     records_per_source = [random.randint(min_records, max_records) for _ in demo_sources]
 
-    print("Data Pipeline Validator & Statistical Drift Monitor")
-    print("=" * 52)
-    print(f"Processing {len(demo_sources)} sources ({sum(records_per_source):,} total records)...")
+    # Explicit demonstration profile for source 14 (RegulatoryReport_DB):
+    # Micro-batch of 3 records (< min_samples 5) to demonstrate explicit 'insufficient_data' state
+    for idx, s in enumerate(demo_sources):
+        if s == "RegulatoryReport_DB":
+            records_per_source[idx] = 3
+
+    print("Data Pipeline Validator & Statistical Drift Screening Monitor")
+    print("=" * 64)
+    print(f"Processing {len(demo_sources)} synthetic demonstration sources ({sum(records_per_source):,} total records)...")
     if enable_drift:
-        print("Statistical drift detection: ENABLED (KS 2-sample alpha=0.01, PSI deciles)")
+        print("Statistical drift screening: ENABLED (KS alpha=0.01, PSI deciles, min_samples=5)")
+    print(f"Downstream gate enforcement: ACTIVE (Policy: {gate_policy})")
 
     all_results: list[dict[str, Any]] = []
     total_records = 0
@@ -91,24 +110,29 @@ def run_pipeline(enable_drift: bool = True, sync_html: bool = True) -> dict[str,
     for i, (source, n_records) in enumerate(zip(demo_sources, records_per_source), 1):
         baseline_df = generate_baseline_reference(source, n_records=1000) if enable_drift else None
 
-        # Simulated operational profiles:
-        # Source 9 (WireTransfer_Log) exhibits moderate status drift (alert / investigate)
-        # Source 15 (BranchOps_Export) exhibits significant transaction scaling drift (quarantined)
+        # Synthetic demonstration profiles:
+        # WireTransfer_Log: moderate status distribution shift
+        # BranchOps_Export: severe transaction scaling & status shift (quarantine screening trigger)
         drift_profile = None
         if enable_drift:
             if source == "WireTransfer_Log":
                 drift_profile = {
-                    "status_p": [0.65, 0.15, 0.12, 0.08]  # Status shift: 82% -> 65% completed
+                    "status_p": [0.65, 0.15, 0.12, 0.08]
                 }
             elif source == "BranchOps_Export":
                 drift_profile = {
                     "amount_mean": 9.8,
                     "amount_sigma": 1.5,
                     "status_p": [0.35, 0.25, 0.25, 0.15],
-                }  # Severe amount & status shift
+                }
 
         df = generate_source_data(source, n_records, drift_profile=drift_profile)
         result = validate_source(source, df, baseline_df=baseline_df)
+
+        # Enforce downstream gate
+        gate_decision = gate.route_batch(source, df, result)
+        result["gate"] = gate_decision.to_dict()
+
         all_results.append(result)
         total_records += n_records
 
@@ -119,10 +143,13 @@ def run_pipeline(enable_drift: bool = True, sync_html: bool = True) -> dict[str,
             d = result["drift"]
             d_act = d["action"]
             max_psi = d["max_psi"]
-            drift_str = f" | Drift PSI: {max_psi:5.3f} [{d_act}]"
+            psi_label = f"{max_psi:5.3f}" if max_psi is not None else "  N/A"
+            drift_str = f" | Drift PSI: {psi_label} [{d_act}]"
+
+        gate_str = f" -> Gate: {gate_decision.gate_action}"
         print(
             f"  [{i:02d}] {source:<24} {icon} {h:8s} "
-            f"{result['overall_pass_pct']:5.1f}% ({result['total_issues']} issues){drift_str}"
+            f"{result['overall_pass_pct']:5.1f}% ({result['total_issues']} issues){drift_str}{gate_str}"
         )
 
     elapsed = round(time.time() - start, 2)
@@ -141,20 +168,29 @@ def run_pipeline(enable_drift: bool = True, sync_html: bool = True) -> dict[str,
 
     n_checks = len(all_results[0]["checks"]) if all_results else 7
 
-    # Drift aggregates
-    quarantined_sources = [r["source"] for r in all_results if r.get("quarantined")]
+    # Drift screening aggregates
+    quarantined_sources = [r["source"] for r in all_results if r.get("quarantine_recommended")]
     drift_healthy = sum(1 for r in all_results if r.get("drift", {}).get("status") == "healthy")
     drift_warning = sum(1 for r in all_results if r.get("drift", {}).get("status") == "warning")
     drift_critical = sum(1 for r in all_results if r.get("drift", {}).get("status") == "critical")
-    mean_psi = (
-        round(float(np.mean([r.get("drift", {}).get("max_psi", 0.0) for r in all_results])), 4)
-        if all_results
-        else 0.0
-    )
+    drift_insufficient = sum(1 for r in all_results if r.get("drift", {}).get("status") == "insufficient_data")
+
+    evaluated_psis = [
+        r.get("drift", {}).get("max_psi")
+        for r in all_results
+        if r.get("drift", {}).get("max_psi") is not None
+    ]
+    mean_psi = round(float(np.mean(evaluated_psis)), 4) if evaluated_psis else 0.0
+
+    # Gate enforcement aggregates
+    gate_quarantined = sum(1 for r in all_results if r.get("gate", {}).get("gate_action") == "ENFORCED_QUARANTINE")
+    gate_admitted = sum(1 for r in all_results if r.get("gate", {}).get("gate_action") == "ADMITTED")
+    gate_held = sum(1 for r in all_results if r.get("gate", {}).get("gate_action") == "HELD_INSUFFICIENT_DATA")
 
     output: dict[str, Any] = {
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "elapsed_seconds": elapsed,
+        "is_synthetic_demonstration": True,
         "summary": {
             "total_sources": len(demo_sources),
             "total_records": total_records,
@@ -164,17 +200,28 @@ def run_pipeline(enable_drift: bool = True, sync_html: bool = True) -> dict[str,
             "critical": critical,
             "overall_pass_pct": round(
                 (total_records * n_checks - total_issues) / (total_records * n_checks) * 100, 2
-            ),
+            ) if total_records > 0 else 0.0,
         },
         "drift_summary": {
             "enabled": enable_drift,
             "monitored_sources": len(demo_sources),
+            "evaluated_sources": len(evaluated_psis),
+            "insufficient_data_sources": drift_insufficient,
             "stable": drift_healthy,
             "warning": drift_warning,
             "critical": drift_critical,
-            "quarantined": len(quarantined_sources),
+            "quarantine_recommended": len(quarantined_sources),
             "quarantined_sources": quarantined_sources,
             "mean_psi": mean_psi,
+        },
+        "gate_summary": {
+            "policy": gate_policy,
+            "insufficient_data_policy": insufficient_policy,
+            "quarantined_batches": gate_quarantined,
+            "admitted_batches": gate_admitted,
+            "held_batches": gate_held,
+            "clean_storage": "data/clean",
+            "quarantine_storage": "data/quarantine",
         },
         "category_breakdown": [
             {"category": k, "issues": v}
@@ -204,9 +251,13 @@ def run_pipeline(enable_drift: bool = True, sync_html: bool = True) -> dict[str,
     )
     if enable_drift:
         print(
-            f"Drift Summary: {drift_healthy} stable / {drift_warning} warning / "
-            f"{drift_critical} critical ({len(quarantined_sources)} quarantined) · Mean PSI: {mean_psi:.4f}"
+            f"Drift Screening: {drift_healthy} stable / {drift_warning} warning / "
+            f"{drift_critical} critical / {drift_insufficient} insufficient data · Mean PSI: {mean_psi:.4f}"
         )
+    print(
+        f"Gate Enforcement: {gate_quarantined} quarantined (isolated) · "
+        f"{gate_admitted} admitted (clean) · {gate_held} held"
+    )
     print(f"Completed in {elapsed}s · Saved: {output_path}")
 
     return output

@@ -5,8 +5,8 @@ Per-source validation orchestrator.
 
 Loads configuration from ``configs/validation/rules.yaml`` (resolved
 relative to the project root), applies all seven check functions, and
-returns a standardised result dict consumed by the runner and the
-JSON report.
+returns a standardised result dict consumed by the runner, downstream gate,
+and JSON report.
 
 Health scoring
 --------------
@@ -15,9 +15,10 @@ Health tier thresholds are read from the config:
   warning  : overall_pass_pct >= thresholds.health_warning  (default 97.5)
   critical : overall_pass_pct <  thresholds.health_warning
 
-These thresholds align with typical SLA definitions for financial data
-pipelines: 99% clean data is the minimum acceptable for automated
-processing; 97.5% triggers an alert; below that triggers incident response.
+When a reference baseline distribution is supplied, evaluates statistical
+distribution drift across continuous and categorical features. Drift detection
+operates as a configurable screening layer; batches triggering critical
+screening alerts recommend quarantine to the downstream ingestion gate.
 """
 
 from __future__ import annotations
@@ -48,7 +49,6 @@ def _load_config() -> dict[str, Any]:
             with open(_CONFIG_PATH, "r", encoding="utf-8") as fh:
                 _config_cache = yaml.safe_load(fh)
         else:
-            # Fallback to empty config so hardcoded defaults in each check apply
             _config_cache = {}
     return _config_cache
 
@@ -64,31 +64,21 @@ def validate_source(
 ) -> dict[str, Any]:
     """Run all validation checks against a single source DataFrame.
 
-    Reads health thresholds and rule parameters from
-    ``configs/validation/rules.yaml``. Applies each function in
-    ``src.checks.ALL_CHECKS`` to ``df`` and aggregates results into a
-    standardised result dict.
-
-    When ``baseline_df`` is supplied, executes statistical distribution drift
-    detection (Kolmogorov-Smirnov test and Population Stability Index) across
-    continuous and categorical features. If significant drift (PSI >= 0.25)
-    is detected, the batch is flagged for quarantine even if static checks pass.
-
     Parameters
     ----------
     source_name : str
-        Human-readable label for this data source (used in the report).
+        Human-readable label for this data source.
     df : pd.DataFrame
         Fully-loaded source DataFrame. Must contain columns: record_id,
         account_id, transaction_date, amount, status, source_code, currency.
     baseline_df : pd.DataFrame, optional
-        Baseline reference DataFrame for statistical distribution drift detection.
+        Baseline reference DataFrame for statistical distribution drift screening.
 
     Returns
     -------
     dict
-        Keys: source, records, checks (list of check result dicts),
-        total_issues, overall_pass_pct, health, and optionally drift.
+        Keys: source, records, checks, total_issues, overall_pass_pct, health,
+        quarantine_recommended, quarantine_reason, and optionally drift.
     """
     config = _load_config()
     thresholds = config.get("thresholds", {})
@@ -100,7 +90,7 @@ def validate_source(
 
     total_issues = sum(c["failed"] for c in checks)
     n_checks = len(checks)
-    overall_pass = round((n * n_checks - total_issues) / (n * n_checks) * 100, 1)
+    overall_pass = round((n * n_checks - total_issues) / (n * n_checks) * 100, 1) if n > 0 else 0.0
 
     if overall_pass >= healthy_threshold:
         health = "healthy"
@@ -122,15 +112,29 @@ def validate_source(
         drift_report = validate_source_drift(baseline_df, df, config)
         result["drift"] = drift_report
 
-        # Enforcement: significant drift triggers batch quarantine
-        if drift_report["status"] == "critical":
+        if drift_report["status"] == "insufficient_data":
+            result["drift_status"] = "insufficient_data"
+            result["quarantine_recommended"] = False
+            result["quarantined"] = False
+            result["quarantine_reason"] = None
+        elif drift_report["status"] == "critical":
             result["health"] = "critical"
+            result["quarantine_recommended"] = True
             result["quarantined"] = True
-            result["quarantine_reason"] = f"Statistical distribution drift critical (Max PSI: {drift_report['max_psi']:.4f})"
-        elif drift_report["status"] == "warning" and health == "healthy":
-            result["health"] = "warning"
+            max_psi_str = f"{drift_report['max_psi']:.4f}" if drift_report["max_psi"] is not None else "N/A"
+            result["quarantine_reason"] = f"Statistical distribution drift critical (Max PSI: {max_psi_str})"
+            result["drift_status"] = "critical"
+        elif drift_report["status"] == "warning":
+            if health == "healthy":
+                result["health"] = "warning"
+            result["quarantine_recommended"] = False
             result["quarantined"] = False
+            result["quarantine_reason"] = None
+            result["drift_status"] = "warning"
         else:
+            result["quarantine_recommended"] = False
             result["quarantined"] = False
+            result["quarantine_reason"] = None
+            result["drift_status"] = "healthy"
 
     return result
