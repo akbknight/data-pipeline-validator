@@ -35,17 +35,19 @@ from src.pipeline.validator import validate_source
 # ---------------------------------------------------------------------------
 
 def test_ks_2samp_identical_scipy():
-    """Identical samples under standard SciPy must produce D = 0.0, p = 1.0, drift_detected = False."""
+    """Identical samples under standard SciPy must produce D = 0.0, p = 1.0, drift_detected = False, is_approximate = False."""
     data = np.arange(100)
     res = calculate_ks_2samp(data, data)
     assert res["statistic"] == 0.0
     assert res["p_value"] == 1.0
     assert not res["drift_detected"]
     assert res["status"] == "evaluated"
+    assert res["is_approximate"] is False
+    assert "SciPy" in res["method"] or res["method"] == "Kolmogorov-Smirnov (2-sample)"
 
 
 def test_ks_2samp_fallback_identical_arange_100(monkeypatch):
-    """With _HAS_SCIPY=False, identical np.arange(100) samples must return D=0, p=1.0, drift_detected=False."""
+    """With _HAS_SCIPY=False, identical np.arange(100) samples must return D=0, p=1.0, drift_detected=False, is_approximate=True."""
     monkeypatch.setattr(drift_module, "_HAS_SCIPY", False)
     data = np.arange(100)
     res = calculate_ks_2samp(data, data)
@@ -53,16 +55,24 @@ def test_ks_2samp_fallback_identical_arange_100(monkeypatch):
     assert res["p_value"] == 1.0
     assert not res["drift_detected"]
     assert res["status"] == "evaluated"
+    assert res["is_approximate"] is True
+    assert "asymptotic approximation" in res["method"]
 
 
 def test_ks_2samp_fallback_vs_scipy_parity(monkeypatch):
-    """Compare fallback (_HAS_SCIPY=False) against SciPy across test cases:
+    """Compare fallback (_HAS_SCIPY=False) against SciPy ground truth across representative test cases:
 
-    1. Identical samples
-    2. Near-identical samples (sub-noise)
-    3. Shifted samples (significant difference)
-    4. Small-sample (n=10)
-    5. Tied-value samples (repeated discrete values)
+    1. Identical samples: D = 0.0, p = 1.0
+    2. Near-identical samples (sub-noise): D <= 0.02, p > 0.95
+    3. Shifted samples (significant difference): D >= 0.20, p < 0.005
+    4. Small-sample (n=10): D matches within 0.005, p-value within asymptotic tolerance
+    5. Tied-value samples: D matches within 0.005, p-value within asymptotic tolerance
+
+    Documented approximation tolerances:
+    - Absolute statistic difference: |D_fallback - D_scipy| <= 0.005
+    - Absolute p-value difference: |p_fallback - p_scipy| <= 0.02
+    - Decision parity against SciPy at alpha = 0.01
+    - Explicit labeling as approximate: fb['is_approximate'] is True
     """
     test_cases = [
         ("Identical", np.arange(100, dtype=float), np.arange(100, dtype=float)),
@@ -75,22 +85,76 @@ def test_ks_2samp_fallback_vs_scipy_parity(monkeypatch):
     for name, s1, s2 in test_cases:
         # 1. SciPy ground truth
         sc = stats.ks_2samp(s1, s2)
+        sc_p = float(sc.pvalue)
 
         # 2. Fallback calculation
         monkeypatch.setattr(drift_module, "_HAS_SCIPY", False)
         fb = calculate_ks_2samp(s1, s2)
 
-        # 3. Assert statistic matches within precision tolerance
+        # 3. Clearly labeled as approximate
+        assert fb["is_approximate"] is True, f"Fallback in {name} must be labeled as approximate"
+        assert "asymptotic approximation" in fb["method"], f"Method in {name} must declare asymptotic approximation"
+
+        # 4. Assert statistic matches within precision tolerance
         assert abs(fb["statistic"] - sc.statistic) <= 0.005, f"D mismatch in {name}: fb={fb['statistic']}, sc={sc.statistic}"
 
-        # 4. Assert p-value consistency (no divergence / oscillation)
-        if sc.statistic == 0.0:
-            assert fb["p_value"] == 1.0
-            assert not fb["drift_detected"]
-        else:
-            assert 0.0 <= fb["p_value"] <= 1.0
-            # Decision parity at alpha = 0.01
-            assert fb["drift_detected"] == (fb["p_value"] < 0.01)
+        # 5. Assert p-value matches within documented asymptotic approximation tolerance (|p_fb - p_scipy| <= 0.02)
+        assert abs(fb["p_value"] - sc_p) <= 0.02, f"P-value tolerance exceeded in {name}: fb={fb['p_value']}, sc={sc_p}"
+
+        # 6. Compare fallback decision directly against SciPy's decision at alpha = 0.01
+        sc_drift_decision = bool(sc_p < 0.01)
+        assert fb["drift_detected"] == sc_drift_decision, f"Decision mismatch against SciPy in {name}: fb={fb['drift_detected']}, sc={sc_drift_decision}"
+
+
+def test_ks_2samp_fallback_threshold_boundary_cases(monkeypatch):
+    """Verify fallback behavior on boundary cases near the configured decision threshold alpha = 0.01.
+
+    Case 1: D = 0.23, n = 100 -> p_scipy = 0.009878 (< 0.01), p_fb = 0.008216 (< 0.01)
+            Both SciPy and fallback reject null hypothesis (drift_detected = True).
+    Case 2: D = 0.22, n = 100 -> p_scipy = 0.015577 (>= 0.01), p_fb = 0.013112 (>= 0.01)
+            Both SciPy and fallback fail to reject (drift_detected = False).
+
+    Tolerances:
+    - Delta D = 0.000 <= 0.005
+    - Delta p <= 0.003 <= 0.005
+    - Decision agreement at alpha = 0.01 across threshold
+    - Explicit `is_approximate: True` flag on fallback output
+    """
+    s1 = np.linspace(0, 100, 100)
+
+    # Case 1: Just below alpha=0.01 threshold (rejection / drift detected)
+    s2_below = s1.copy()
+    s2_below[:23] += 30.0
+    s2_below = np.sort(s2_below)
+
+    monkeypatch.setattr(drift_module, "_HAS_SCIPY", True)
+    sc_below = calculate_ks_2samp(s1, s2_below, alpha=0.01)
+    monkeypatch.setattr(drift_module, "_HAS_SCIPY", False)
+    fb_below = calculate_ks_2samp(s1, s2_below, alpha=0.01)
+
+    assert sc_below["drift_detected"] is True, f"SciPy should reject: {sc_below['p_value']}"
+    assert fb_below["drift_detected"] is True, f"Fallback should reject: {fb_below['p_value']}"
+    assert abs(fb_below["statistic"] - sc_below["statistic"]) <= 0.005
+    assert abs(fb_below["p_value"] - sc_below["p_value"]) <= 0.005
+    assert fb_below["is_approximate"] is True
+    assert sc_below["is_approximate"] is False
+
+    # Case 2: Just above alpha=0.01 threshold (non-rejection / stable)
+    s2_above = s1.copy()
+    s2_above[:22] += 30.0
+    s2_above = np.sort(s2_above)
+
+    monkeypatch.setattr(drift_module, "_HAS_SCIPY", True)
+    sc_above = calculate_ks_2samp(s1, s2_above, alpha=0.01)
+    monkeypatch.setattr(drift_module, "_HAS_SCIPY", False)
+    fb_above = calculate_ks_2samp(s1, s2_above, alpha=0.01)
+
+    assert sc_above["drift_detected"] is False, f"SciPy should not reject: {sc_above['p_value']}"
+    assert fb_above["drift_detected"] is False, f"Fallback should not reject: {fb_above['p_value']}"
+    assert abs(fb_above["statistic"] - sc_above["statistic"]) <= 0.005
+    assert abs(fb_above["p_value"] - sc_above["p_value"]) <= 0.005
+    assert fb_above["is_approximate"] is True
+    assert sc_above["is_approximate"] is False
 
 
 def test_ks_2samp_stable_distribution():

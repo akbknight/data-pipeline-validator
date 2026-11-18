@@ -1,6 +1,6 @@
 {
-  "generated": "2026-11-18 03:48",
-  "elapsed_seconds": 0.95,
+  "generated": "2026-11-18 13:34",
+  "elapsed_seconds": 0.73,
   "is_synthetic_demonstration": true,
   "summary": {
     "total_sources": 15,
@@ -147,7 +147,9 @@
             "ks_drift_detected": false,
             "psi": 0.0252,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -253,10 +255,10 @@
         "source": "CoreBanking_API",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CoreBanking_API_9cc37220_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CoreBanking_API_abd74713_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "CoreBanking_API_9cc37220",
-        "timestamp": "2026-11-18T08:48:52.737914+00:00",
+        "audit_id": "CoreBanking_API_abd74713",
+        "timestamp": "2026-11-18T18:34:12.463708+00:00",
         "record_count": 1054,
         "screening_recommendation": "INVESTIGATE"
       }
@@ -346,7 +348,9 @@
             "ks_drift_detected": false,
             "psi": 0.034,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -452,10 +456,10 @@
         "source": "CRM_Export",
         "gate_action": "ENFORCED_QUARANTINE",
         "admitted": false,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\CRM_Export_24dad99e_quarantined.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\CRM_Export_e0c38098_quarantined.csv",
         "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.2959)",
-        "audit_id": "CRM_Export_24dad99e",
-        "timestamp": "2026-11-18T08:48:52.797556+00:00",
+        "audit_id": "CRM_Export_e0c38098",
+        "timestamp": "2026-11-18T18:34:12.515530+00:00",
         "record_count": 514,
         "screening_recommendation": "QUARANTINE_RECOMMENDED"
       }
@@ -545,7 +549,9 @@
             "ks_drift_detected": false,
             "psi": 0.0129,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -633,10 +639,10 @@
         "source": "LoanServicing_DB",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\LoanServicing_DB_47689a9c_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\LoanServicing_DB_10092f5b_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "LoanServicing_DB_47689a9c",
-        "timestamp": "2026-11-18T08:48:52.845431+00:00",
+        "audit_id": "LoanServicing_DB_10092f5b",
+        "timestamp": "2026-11-18T18:34:12.550044+00:00",
         "record_count": 425,
         "screening_recommendation": "PROCEED"
       }
@@ -726,7 +732,9 @@
             "ks_drift_detected": false,
             "psi": 0.0161,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -832,10 +840,10 @@
         "source": "CardTrans_Stream",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CardTrans_Stream_2f42cee9_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CardTrans_Stream_dd7102df_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "CardTrans_Stream_2f42cee9",
-        "timestamp": "2026-11-18T08:48:52.916289+00:00",
+        "audit_id": "CardTrans_Stream_dd7102df",
+        "timestamp": "2026-11-18T18:34:12.598230+00:00",
         "record_count": 1159,
         "screening_recommendation": "INVESTIGATE"
       }
@@ -925,7 +933,9 @@
             "ks_drift_detected": false,
             "psi": 0.0137,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -1025,10 +1035,10 @@
         "source": "AML_Feed",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\AML_Feed_dac78a49_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\AML_Feed_b17a6c74_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "AML_Feed_dac78a49",
-        "timestamp": "2026-11-18T08:48:52.984191+00:00",
+        "audit_id": "AML_Feed_b17a6c74",
+        "timestamp": "2026-11-18T18:34:12.645150+00:00",
         "record_count": 681,
         "screening_recommendation": "PROCEED"
       }
@@ -1118,7 +1128,9 @@
             "ks_drift_detected": false,
             "psi": 0.0256,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -1218,10 +1230,10 @@
         "source": "FraudAlert_API",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\FraudAlert_API_d9d46ad3_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\FraudAlert_API_f205caf8_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "FraudAlert_API_d9d46ad3",
-        "timestamp": "2026-11-18T08:48:53.038984+00:00",
+        "audit_id": "FraudAlert_API_f205caf8",
+        "timestamp": "2026-11-18T18:34:12.688923+00:00",
         "record_count": 650,
         "screening_recommendation": "PROCEED"
       }
@@ -1311,7 +1323,9 @@
             "ks_drift_detected": true,
             "psi": 0.0652,
             "tier": "moderate",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -1417,10 +1431,10 @@
         "source": "CreditBureau_Pull",
         "gate_action": "ENFORCED_QUARANTINE",
         "admitted": false,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\CreditBureau_Pull_19520641_quarantined.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\CreditBureau_Pull_b4f2e320_quarantined.csv",
         "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.3875)",
-        "audit_id": "CreditBureau_Pull_19520641",
-        "timestamp": "2026-11-18T08:48:53.111299+00:00",
+        "audit_id": "CreditBureau_Pull_b4f2e320",
+        "timestamp": "2026-11-18T18:34:12.746553+00:00",
         "record_count": 628,
         "screening_recommendation": "QUARANTINE_RECOMMENDED"
       }
@@ -1510,7 +1524,9 @@
             "ks_drift_detected": false,
             "psi": 0.0314,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -1616,10 +1632,10 @@
         "source": "ACH_Processor",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\ACH_Processor_4d569c64_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\ACH_Processor_c32261d7_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "ACH_Processor_4d569c64",
-        "timestamp": "2026-11-18T08:48:53.172363+00:00",
+        "audit_id": "ACH_Processor_c32261d7",
+        "timestamp": "2026-11-18T18:34:12.777586+00:00",
         "record_count": 542,
         "screening_recommendation": "INVESTIGATE"
       }
@@ -1709,7 +1725,9 @@
             "ks_drift_detected": true,
             "psi": 0.0684,
             "tier": "moderate",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -1815,10 +1833,10 @@
         "source": "WireTransfer_Log",
         "gate_action": "ENFORCED_QUARANTINE",
         "admitted": false,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\WireTransfer_Log_a8629b78_quarantined.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\WireTransfer_Log_d3ad9516_quarantined.csv",
         "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.6836)",
-        "audit_id": "WireTransfer_Log_a8629b78",
-        "timestamp": "2026-11-18T08:48:53.266348+00:00",
+        "audit_id": "WireTransfer_Log_d3ad9516",
+        "timestamp": "2026-11-18T18:34:12.837587+00:00",
         "record_count": 1154,
         "screening_recommendation": "QUARANTINE_RECOMMENDED"
       }
@@ -1908,7 +1926,9 @@
             "ks_drift_detected": false,
             "psi": 0.0315,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -1996,10 +2016,10 @@
         "source": "Compliance_Registry",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\Compliance_Registry_f40d2d4b_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\Compliance_Registry_f645b256_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "Compliance_Registry_f40d2d4b",
-        "timestamp": "2026-11-18T08:48:53.318936+00:00",
+        "audit_id": "Compliance_Registry_f645b256",
+        "timestamp": "2026-11-18T18:34:12.881712+00:00",
         "record_count": 504,
         "screening_recommendation": "PROCEED"
       }
@@ -2089,7 +2109,9 @@
             "ks_drift_detected": true,
             "psi": 0.0918,
             "tier": "moderate",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -2195,10 +2217,10 @@
         "source": "Collections_API",
         "gate_action": "ENFORCED_QUARANTINE",
         "admitted": false,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\Collections_API_2fb4b403_quarantined.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\Collections_API_d1b3e137_quarantined.csv",
         "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.6035)",
-        "audit_id": "Collections_API_2fb4b403",
-        "timestamp": "2026-11-18T08:48:53.414196+00:00",
+        "audit_id": "Collections_API_d1b3e137",
+        "timestamp": "2026-11-18T18:34:12.945612+00:00",
         "record_count": 1092,
         "screening_recommendation": "QUARANTINE_RECOMMENDED"
       }
@@ -2288,7 +2310,9 @@
             "ks_drift_detected": false,
             "psi": 0.0268,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -2394,10 +2418,10 @@
         "source": "CustomerPortal_Events",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CustomerPortal_Events_7cb248f3_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\CustomerPortal_Events_3004dcd6_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "CustomerPortal_Events_7cb248f3",
-        "timestamp": "2026-11-18T08:48:53.474585+00:00",
+        "audit_id": "CustomerPortal_Events_3004dcd6",
+        "timestamp": "2026-11-18T18:34:13.004595+00:00",
         "record_count": 1158,
         "screening_recommendation": "INVESTIGATE"
       }
@@ -2487,7 +2511,9 @@
             "ks_drift_detected": false,
             "psi": 0.0318,
             "tier": "stable",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -2593,10 +2619,10 @@
         "source": "ThirdPartyRisk_Feed",
         "gate_action": "ENFORCED_QUARANTINE",
         "admitted": false,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\ThirdPartyRisk_Feed_6a6b952c_quarantined.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\ThirdPartyRisk_Feed_27d14e89_quarantined.csv",
         "quarantine_reason": "Statistical distribution drift critical (Max PSI: 0.5414)",
-        "audit_id": "ThirdPartyRisk_Feed_6a6b952c",
-        "timestamp": "2026-11-18T08:48:53.540844+00:00",
+        "audit_id": "ThirdPartyRisk_Feed_27d14e89",
+        "timestamp": "2026-11-18T18:34:13.060000+00:00",
         "record_count": 958,
         "screening_recommendation": "QUARANTINE_RECOMMENDED"
       }
@@ -2688,10 +2714,10 @@
         "source": "RegulatoryReport_DB",
         "gate_action": "ADMITTED",
         "admitted": true,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\RegulatoryReport_DB_4fd58846_clean.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\clean\\RegulatoryReport_DB_27dde236_clean.csv",
         "quarantine_reason": null,
-        "audit_id": "RegulatoryReport_DB_4fd58846",
-        "timestamp": "2026-11-18T08:48:53.571246+00:00",
+        "audit_id": "RegulatoryReport_DB_27dde236",
+        "timestamp": "2026-11-18T18:34:13.085365+00:00",
         "record_count": 3,
         "screening_recommendation": "NOT_EVALUATED"
       }
@@ -2781,7 +2807,9 @@
             "ks_drift_detected": true,
             "psi": 0.667,
             "tier": "significant",
-            "status": "evaluated"
+            "status": "evaluated",
+            "is_approximate": false,
+            "method": "Kolmogorov-Smirnov (2-sample)"
           },
           {
             "feature": "status",
@@ -2887,10 +2915,10 @@
         "source": "BranchOps_Export",
         "gate_action": "ENFORCED_QUARANTINE",
         "admitted": false,
-        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\BranchOps_Export_940975b6_quarantined.csv",
+        "destination_path": "C:\\Users\\Akshay Kumar\\Downloads\\Akshay\\Projects and Code\\data-pipeline-validator\\data\\quarantine\\BranchOps_Export_f4041c49_quarantined.csv",
         "quarantine_reason": "Statistical distribution drift critical (Max PSI: 1.0604)",
-        "audit_id": "BranchOps_Export_940975b6",
-        "timestamp": "2026-11-18T08:48:53.619618+00:00",
+        "audit_id": "BranchOps_Export_f4041c49",
+        "timestamp": "2026-11-18T18:34:13.136434+00:00",
         "record_count": 1004,
         "screening_recommendation": "QUARANTINE_RECOMMENDED"
       }
