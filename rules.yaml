@@ -1,0 +1,17 @@
+# The day the files arrived. A date after it is wrong. Leave it empty to use today.
+arrived: 2025-01-01
+
+amount:
+  max: 10000000
+statuses: [COMPLETED, PENDING, FAILED, REVERSED]
+
+# Percent of rows without a problem
+grades:
+  healthy: 99.0
+  warning: 97.5
+
+# Population stability index against last month's feed
+drift:
+  warning: 0.10
+  critical: 0.25
+  min_rows: 5

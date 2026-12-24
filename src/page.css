@@ -1,0 +1,19 @@
+.try { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 56px; align-items: start; }
+.knobs { display: grid; gap: 26px; }
+.knobs select { width: 100%; }
+.knobs input:disabled { opacity: .35; cursor: default; }
+.try .facts { margin-top: 0; margin-bottom: 28px; gap: 24px 40px; }
+.facts .no dd { color: var(--red); }
+.kinds { display: grid; gap: 4px; font-size: 16px; line-height: 24px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.kinds li { display: flex; justify-content: space-between; gap: 16px; }
+.kinds b { font-weight: 640; font-feature-settings: "tnum"; }
+#sheet svg { width: 100%; height: auto; }
+#sheet .bars-bg { fill: var(--bar); }
+#sheet .good { fill: var(--bar-2); }
+#sheet .bad { fill: var(--red); }
+#sheet .missed { fill: var(--paper); stroke: var(--red); stroke-width: .17; }
+.keys .hollow::before { box-sizing: border-box; height: 13px; width: 13px; border: 2.5px solid var(--red); vertical-align: -2px; }
+#say { min-height: 23px; }
+.sheet tr.win td, .sheet tr.win th { font-weight: 640; }
+@media (max-width: 960px) { .try { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+@media (max-width: 640px) { #drift thead th { white-space: normal; } #drift th, #drift td { padding-inline: 6px; } }
