@@ -1,5 +1,5 @@
 /* Green-bar kit: theme switch and small charts. No dependencies.
-   Source of truth: https://github.com/akbknight/akbknight.github.io/tree/main/kit */
+   The same file is in several of my project pages. */
 (function () {
   "use strict";
   const root = document.documentElement;

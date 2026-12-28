@@ -1,5 +1,5 @@
 /* Green-bar kit, shared by the project pages of akbknight.github.io.
-   Source of truth: https://github.com/akbknight/akbknight.github.io/tree/main/kit (run kit/sync.py to copy it out).
+   The same files are in every one of them.
    One pale bar is always one step on a scale or one row in a table. Red is what really happened. Green can be pressed. */
 @font-face { font-family: "Archivo"; src: url("archivo.woff2") format("woff2"); font-weight: 400 750; font-stretch: 75% 112%; font-display: swap; }
 
